@@ -124,3 +124,50 @@ test('worker: a missing user-agent falls through to the origin', async () => {
   const res = await worker.fetch(new Request('https://mohithg.com/'));
   assert.equal(await res.text(), ORIGIN);
 });
+
+/* ------------------------------------------------------------------ *
+ * Plain http
+ *
+ * These only matter with "Always Use HTTPS" off in the dashboard, which is
+ * what a bare `curl mohithg.com` needs. Once it is off, the worker owns the
+ * redirect, so browsers must still never be left on http.
+ * ------------------------------------------------------------------ */
+
+test('worker: a bare curl over http gets the card, no -L required', async () => {
+  harness();
+  const res = await get('http://mohithg.com/', 'curl/8.4.0');
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), CARD);
+});
+
+test('worker: browsers on http are redirected to https, every path', async () => {
+  for (const url of ['http://mohithg.com/', 'http://mohithg.com/about', 'http://mohithg.com/writing']) {
+    harness();
+    const res = await get(url, BROWSERS[0]);
+    assert.equal(res.status, 301, `${url} must redirect`);
+    assert.equal(res.headers.get('location'), url.replace('http://', 'https://'));
+  }
+});
+
+test('worker: a terminal on http asking for a non-root path is redirected too', async () => {
+  harness();
+  const res = await get('http://mohithg.com/about', 'curl/8.4.0');
+  assert.equal(res.status, 301);
+});
+
+test('worker: the card subrequest goes over https even when the client used http', async () => {
+  const calls = harness();
+  await get('http://mohithg.com/', 'curl/8.4.0');
+  const sub = calls.find((u) => u.includes('curl'));
+  assert.ok(sub?.startsWith('https://'), `subrequest was not https: ${sub}`);
+});
+
+test('worker: https traffic to other paths still passes straight through', async () => {
+  // The route covers the zone now, so this is the guard that keeps the rest of
+  // the site out of the worker's way, and the reason the subrequest cannot loop.
+  for (const path of ['/about', '/curl.txt', '/terminal', '/writing/agent-evals']) {
+    harness();
+    const res = await get(`https://mohithg.com${path}`, 'curl/8.4.0');
+    assert.equal(await res.text(), ORIGIN, `${path} must pass through`);
+  }
+});

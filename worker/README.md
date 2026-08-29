@@ -7,11 +7,14 @@ origin untouched, so the site and its SEO are unaffected.
 ## How it fits together
 
 ```
-curl mohithg.com
-  -> Cloudflare route  mohithg.com/        (root path only)
-     -> worker/curl.js  sniffs User-Agent
-        -> match:    fetch /curl.txt  (or /curl.plain.txt)  -> text/plain
-        -> no match: fetch(request)   -> GitHub Pages HTML
+curl mohithg.com                    (http, no -L)
+  -> Cloudflare route  mohithg.com/*
+     -> worker/curl.js
+        http  + root + terminal UA -> the card, served over http
+        http  + anything else      -> 301 to https
+        https + not the root path  -> fetch(request), straight to origin
+        https + root + terminal UA -> the card
+        https + root + browser     -> fetch(request), the real site
 ```
 
 All rendering happens at build time. `src/terminal/card.ts` builds the card from
@@ -31,6 +34,32 @@ change to make**. The route attaches to the existing zone.
   `pnpm dlx wrangler@latest --version`
 - The site deployed first. The worker fetches `/curl.txt` from the origin, so
   that asset must exist before the worker is useful.
+
+
+## Required: turn off "Always Use HTTPS"
+
+`curl mohithg.com` speaks plain http, and curl does not follow a redirect
+unless you pass `-L`. Cloudflare's "Always Use HTTPS" redirects at the edge
+**before** Workers run, so with it on, a bare curl sees a 301 page and stops
+before this worker is ever consulted.
+
+Dashboard: **SSL/TLS > Edge Certificates > Always Use HTTPS > off**.
+
+That is safe here, and deliberately so:
+
+- The worker now performs the redirect itself, for every request except the one
+  it exists to serve (a terminal asking for the root). Browsers on http are 301'd
+  to https on every path, which is exactly what the setting was doing.
+- The zone already sends HSTS with `preload`, so browsers that have seen the
+  site once, and every browser if the domain is on the preload list, will not
+  even attempt http.
+- The card is public information, and the worker still fetches it from the
+  origin over https regardless of how the client connected.
+
+If you would rather not touch the setting, leave it on and keep
+`curl -L mohithg.com` as the published command. In that case narrow the route
+in `wrangler.jsonc` back to `mohithg.com/`, so the worker stays out of every
+other request on the zone.
 
 ## Deploy
 

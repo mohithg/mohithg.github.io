@@ -11,23 +11,29 @@
   // No workers.dev subdomain. This worker is only ever meant to run on the zone.
   "workers_dev": false,
 
-  // Scoped to the ROOT PATH ONLY, with no trailing wildcard. Two reasons:
-  // the rest of the site never pays for the worker, and the worker's own
-  // subrequest for /curl.txt does not match this route, so it cannot loop.
-  // A pattern with no query string matches any query string, which is what lets
-  // `?plain` reach the worker. Add a second entry for "www.mohithg.com/" if the
-  // www hostname is ever served directly rather than redirected.
+  // Covers the whole zone, but the worker only ever ACTS on the root path.
+  // Everything else takes an immediate `fetch(request)` passthrough.
+  //
+  // Why the whole zone rather than just "mohithg.com/": `curl mohithg.com`
+  // speaks http, and curl does not follow a redirect without -L. So the edge
+  // setting "Always Use HTTPS" has to be OFF for a bare curl to reach this
+  // worker at all, and once it is off, something has to redirect http to https
+  // for every other path. That something is this worker. See worker/README.md.
+  //
+  // If you would rather keep "Always Use HTTPS" on and tell people to type
+  // `curl -L mohithg.com`, swap the pattern below for "mohithg.com/" and the
+  // worker leaves the rest of the zone completely untouched.
+  //
+  // No loop: the subrequest for /curl.txt re-enters this worker, hits the
+  // `pathname !== '/'` guard on the first line, and passes straight through to
+  // the origin. Depth 2 and terminating.
   "routes": [
     {
-      "pattern": "mohithg.com/",
+      "pattern": "mohithg.com/*",
       "zone_name": "mohithg.com"
     }
   ],
 
-  // Off on purpose. This route matches every homepage visit, and the site
-  // deliberately ships no analytics beacon (see the note in src/layouts/Base.astro).
-  // Turning Workers Logs on here would log every browser visit as a side effect
-  // of a feature that only exists for curl. Flip it on temporarily to debug.
   "observability": {
     "enabled": false
   }

@@ -55,12 +55,32 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
 
+    const ua = request.headers.get('user-agent') || '';
+    const terminal = isTerminal(ua);
+
+    // Plain http.
+    //
+    // This branch only ever runs with "Always Use HTTPS" turned OFF in the
+    // dashboard, because that setting redirects at the edge before Workers get
+    // a look. It has to be off for `curl mohithg.com` to work with no flags:
+    // curl does not follow a redirect unless you pass -L, so with the setting
+    // on, a bare curl sees the 301 page and stops. Turning it off is only safe
+    // because this worker does the redirect itself, for everyone except the
+    // terminal asking for the root, which is the one request we exist to serve.
+    if (url.protocol === 'http:') {
+      if (url.pathname === '/' && terminal && (request.method === 'GET' || request.method === 'HEAD')) {
+        return serveCard(url, request, ua);
+      }
+      const secure = new URL(url);
+      secure.protocol = 'https:';
+      return Response.redirect(secure.toString(), 301);
+    }
+
     // Root path only. Anything else is none of this worker's business.
     if (url.pathname !== '/') return fetch(request);
     if (request.method !== 'GET' && request.method !== 'HEAD') return fetch(request);
 
-    const ua = request.headers.get('user-agent') || '';
-    if (!isTerminal(ua)) return fetch(request);
+    if (!terminal) return fetch(request);
 
     // curl and wget send Accept: */* and mean it. A Go uptime check or a link
     // unfurler asking specifically for text/html is not a person at a prompt,
@@ -68,29 +88,40 @@ export default {
     const accept = request.headers.get('accept') || '';
     if (/text\/html/i.test(accept) && !url.searchParams.has('card')) return fetch(request);
 
-    const asset = wantsPlain(url, request.headers, ua) ? '/curl.plain.txt' : '/curl.txt';
-
-    try {
-      const res = await fetch(new URL(asset, url.origin).toString(), {
-        cf: { cacheTtl: 300, cacheEverything: true },
-      });
-      if (!res.ok) return fetch(request);
-
-      // A HEAD reply must not carry a body, and constructing one with a body
-      // is a runtime error rather than something the platform quietly fixes.
-      return new Response(request.method === 'HEAD' ? null : res.body, {
-        status: 200,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-          'Cache-Control': CACHE_CONTROL,
-          // The same URL now answers differently per client, so say so.
-          Vary: 'User-Agent',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
-    } catch {
-      // Fail open. A broken worker must never be able to take the site down.
-      return fetch(request);
-    }
+    return serveCard(url, request, ua);
   },
 };
+
+/**
+ * Fetch the pre-rendered card and return it as plain text.
+ *
+ * The asset always comes over https even when the client asked over http, so
+ * the hop to the origin is never in the clear.
+ */
+async function serveCard(url, request, ua) {
+  const asset = wantsPlain(url, request.headers, ua) ? '/curl.plain.txt' : '/curl.txt';
+  const origin = `https://${url.host}`;
+
+  try {
+    const res = await fetch(new URL(asset, origin).toString(), {
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (!res.ok) return fetch(request);
+
+    // A HEAD reply must not carry a body, and constructing one with a body is
+    // a runtime error rather than something the platform quietly fixes.
+    return new Response(request.method === 'HEAD' ? null : res.body, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': CACHE_CONTROL,
+        // The same URL now answers differently per client, so say so.
+        Vary: 'User-Agent',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  } catch {
+    // Fail open. A broken worker must never be able to take the site down.
+    return fetch(request);
+  }
+}
