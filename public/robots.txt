@@ -1,4 +1,13 @@
 User-agent: *
 Allow: /
 
+# Build artefacts for `curl mohithg.com` and for the terminal at /terminal.
+# They are plain-text duplicates of copy that already lives on real pages, so
+# they must not compete with those pages in search. This is set here rather
+# than as an X-Robots-Tag header because the site is static on GitHub Pages,
+# which serves the files directly and drops any header the build sets.
+Disallow: /curl.txt
+Disallow: /curl.plain.txt
+Disallow: /terminal.json
+
 Sitemap: https://mohithg.com/sitemap-index.xml

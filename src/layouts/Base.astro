@@ -15,6 +15,9 @@ type Props = {
   noindex?: boolean;
   hideNav?: boolean;
   hideFooter?: boolean;
+  /** Suppress the floating chat bubble and command palette. Used by /terminal,
+   *  where a floating widget would sit on top of the terminal surface. */
+  hideOverlays?: boolean;
   jsonLd?: Record<string, any>;
 };
 
@@ -26,6 +29,7 @@ const {
   noindex = false,
   hideNav = false,
   hideFooter = false,
+  hideOverlays = false,
   jsonLd,
 } = Astro.props;
 
@@ -97,8 +101,8 @@ const ogUrl = new URL(image, SITE.url).toString();
 
     {!hideFooter && <Footer />}
 
-    <ChatWidget client:idle />
-    <CommandPalette client:idle />
+    {!hideOverlays && <ChatWidget client:idle />}
+    {!hideOverlays && <CommandPalette client:idle />}
 
     <script>
       import '../scripts/animations.ts';

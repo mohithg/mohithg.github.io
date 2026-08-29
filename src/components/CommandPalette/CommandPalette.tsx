@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowRight, FileText, Mail, Linkedin, Sparkles, Home, User, Wrench, Hourglass, Code2, ExternalLink, BookOpen } from 'lucide-react';
+import { Search, ArrowRight, FileText, Mail, Linkedin, Sparkles, Home, User, Wrench, Hourglass, Code2, ExternalLink, BookOpen, TerminalSquare as TerminalIcon } from 'lucide-react';
 import { SITE } from '../../lib/site';
 
 type Cmd = {
@@ -20,6 +20,7 @@ function buildCommands(): Cmd[] {
     { id: 'about', label: 'About', group: 'pages', icon: User, href: '/about' },
     { id: 'uses', label: 'Uses · tools, hardware, stack', group: 'pages', icon: Wrench, href: '/uses' },
     { id: 'now', label: 'Now · what I\'m working on', group: 'pages', icon: Hourglass, href: '/now' },
+    { id: 'terminal', label: 'Terminal · this site as a TUI', hint: 'keyboard driven', group: 'pages', icon: TerminalIcon, href: '/terminal' },
 
     { id: 'pp', label: 'PortfolioPilot', hint: 'first engineer · AI advisor', group: 'work', icon: FileText, href: '/work/portfoliopilot' },
     { id: 'ia', label: 'IntuitionAI → Domino', hint: 'founding eng · acq', group: 'work', icon: FileText, href: '/work/intuition-ai' },
@@ -33,6 +34,21 @@ function buildCommands(): Cmd[] {
       icon: Sparkles,
       onSelect: () => {
         document.dispatchEvent(new CustomEvent('open-chat'));
+      },
+    },
+    {
+      id: 'curl',
+      label: 'Copy · curl mohithg.com',
+      hint: 'the portfolio, in your terminal',
+      group: 'actions',
+      icon: TerminalIcon,
+      onSelect: async () => {
+        try {
+          await navigator.clipboard.writeText('curl mohithg.com');
+          toast('copied. paste it into a terminal');
+        } catch {
+          window.location.href = '/terminal';
+        }
       },
     },
     {

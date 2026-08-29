@@ -1,0 +1,34 @@
+{
+  // Cloudflare Worker that answers `curl mohithg.com` with a pre-rendered ANSI
+  // card. See worker/README.md for deploy and rollback.
+  // Resolves only when wrangler is installed locally. The README runs it through
+  // `pnpm dlx`, so editors simply skip validation until it is a devDependency.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mohithg-curl",
+  "main": "worker/curl.js",
+  "compatibility_date": "2026-08-01",
+
+  // No workers.dev subdomain. This worker is only ever meant to run on the zone.
+  "workers_dev": false,
+
+  // Scoped to the ROOT PATH ONLY, with no trailing wildcard. Two reasons:
+  // the rest of the site never pays for the worker, and the worker's own
+  // subrequest for /curl.txt does not match this route, so it cannot loop.
+  // A pattern with no query string matches any query string, which is what lets
+  // `?plain` reach the worker. Add a second entry for "www.mohithg.com/" if the
+  // www hostname is ever served directly rather than redirected.
+  "routes": [
+    {
+      "pattern": "mohithg.com/",
+      "zone_name": "mohithg.com"
+    }
+  ],
+
+  // Off on purpose. This route matches every homepage visit, and the site
+  // deliberately ships no analytics beacon (see the note in src/layouts/Base.astro).
+  // Turning Workers Logs on here would log every browser visit as a side effect
+  // of a feature that only exists for curl. Flip it on temporarily to debug.
+  "observability": {
+    "enabled": false
+  }
+}

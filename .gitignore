@@ -17,3 +17,8 @@ dist
 .vercel
 .wrangler
 .dev.vars
+
+# terminal runners
+dist-server
+server/host_key
+server/host_key.pub

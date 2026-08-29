@@ -126,7 +126,7 @@
     border-radius: 2px;
   }
 
-  /* Scrollbar — dark, subtle */
+  /* Scrollbar: dark, subtle */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: var(--color-ink); }
   ::-webkit-scrollbar-thumb {
@@ -191,7 +191,7 @@
 
   .tabular-nums { font-variant-numeric: tabular-nums; }
 
-  /* Scroll reveal — only active when JS is available (no-JS fallback shows everything) */
+  /* Scroll reveal: only active when JS is available (no-JS fallback shows everything) */
   .js [data-reveal] {
     opacity: 0;
     transform: translateY(28px);

@@ -1,0 +1,261 @@
+---
+import Base from '../layouts/Base.astro';
+import TerminalApp from '../components/Terminal/Terminal.tsx';
+import { SITE } from '../lib/site';
+
+const title = 'Terminal';
+const description =
+  'An interactive terminal portfolio. Navigate my work, case studies and essays with the keyboard, run commands, and set the screen on fire. Also available over curl.';
+---
+
+<Base title={title} description={description} hideNav hideOverlays>
+  <section class="term-page">
+    <header class="term-top">
+      <a class="term-back" href="/">&lt; back to {SITE.domain}</a>
+      <p class="term-hint">
+        also try <code>curl {SITE.domain}</code>
+      </p>
+    </header>
+
+    <TerminalApp client:only="react" />
+
+    <noscript>
+      <div class="term-noscript">
+        <p>
+          This page is an interactive terminal and needs JavaScript. The same content
+          is available as plain text over curl:
+        </p>
+        <pre><code>curl {SITE.domain}</code></pre>
+        <p>
+          Or read the regular site: <a href="/">home</a>, <a href="/about">about</a>,
+          <a href="/writing">writing</a>.
+        </p>
+      </div>
+    </noscript>
+  </section>
+</Base>
+
+<style is:global>
+  /* The terminal owns the viewport, so the usual page scroll is off here. */
+  html:has(.term-page) {
+    overflow: hidden;
+  }
+
+  .term-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    /* --term-vh tracks the visual viewport, so on a phone the terminal sits
+       above the soft keyboard instead of behind it. The component sets it;
+       100dvh is the fallback before it does, and on browsers without the API. */
+    height: var(--term-vh, 100dvh);
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem
+      max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .term-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-paper-muted);
+  }
+
+  .term-back {
+    color: var(--color-paper-muted);
+    text-decoration: none;
+    transition: color 180ms var(--ease-out-soft);
+  }
+  .term-back:hover {
+    color: var(--color-violet-soft);
+  }
+
+  .term-hint code {
+    color: var(--color-mint);
+  }
+
+  .terminal-shell {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .terminal-frame {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-ink-4);
+    border-radius: 10px;
+    background: var(--color-ink);
+    box-shadow:
+      0 0 0 1px rgba(124, 92, 255, 0.08),
+      0 24px 70px -30px rgba(0, 0, 0, 0.9);
+  }
+
+  .terminal-chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-bottom: 1px solid var(--color-ink-4);
+    background: var(--color-ink-2);
+    padding: 0.45rem 0.7rem;
+  }
+
+  .dot {
+    height: 10px;
+    width: 10px;
+    border-radius: 50%;
+    background: var(--color-ink-4);
+  }
+  .dot-close { background: #ff5f57; }
+  .dot-min { background: #febc2e; }
+  .dot-max { background: #28c840; }
+
+  .chrome-title {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--color-paper-muted);
+  }
+
+  .terminal-host {
+    min-height: 0;
+    flex: 1;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .terminal-host .xterm {
+    height: 100%;
+  }
+  .terminal-host .xterm-viewport {
+    overflow: hidden !important;
+    background: transparent !important;
+  }
+
+  /* Phosphor glow, scanlines and a soft vignette. Purely decorative, so it sits
+     in pseudo-elements and never intercepts input. */
+  .terminal-frame.crt .terminal-host {
+    filter: contrast(1.12) saturate(1.25) brightness(1.04);
+    text-shadow: 0 0 6px rgba(124, 92, 255, 0.45);
+  }
+  .terminal-frame.crt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.16) 0px,
+      rgba(0, 0, 0, 0.16) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+  .terminal-frame.crt::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse at center,
+      transparent 55%,
+      rgba(0, 0, 0, 0.55) 100%
+    );
+  }
+
+  /* The exit row is not a key pad, so it shows on every device. */
+  .terminal-chips-exit {
+    display: flex !important;
+  }
+
+  .chip[href] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+  }
+
+  .terminal-chips {
+    display: none;
+    gap: 0.35rem;
+    overflow-x: auto;
+    padding-bottom: 0.15rem;
+  }
+
+  .chip {
+    flex: 0 0 auto;
+    min-width: 2.6rem;
+    border: 1px solid var(--color-ink-4);
+    border-radius: 7px;
+    background: var(--color-ink-2);
+    padding: 0.5rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-paper-dim);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .chip:active {
+    border-color: var(--color-violet);
+    background: var(--color-ink-3);
+    color: var(--color-paper);
+  }
+  .chip-wide {
+    min-width: 4.5rem;
+  }
+
+  .terminal-help {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    line-height: 1.6;
+    color: var(--color-paper-muted);
+  }
+  .terminal-help code {
+    color: var(--color-mint);
+  }
+  .terminal-help kbd {
+    border: 1px solid var(--color-ink-4);
+    border-radius: 4px;
+    padding: 0 0.25rem;
+    color: var(--color-paper-dim);
+  }
+
+  .term-noscript {
+    max-width: 42rem;
+    padding: 1.5rem 0;
+    color: var(--color-paper-dim);
+  }
+  .term-noscript a {
+    color: var(--color-violet-soft);
+  }
+
+  /* Touch devices get the key chips, since they have no physical arrows. */
+  @media (hover: none) and (pointer: coarse) {
+    .terminal-chips {
+      display: flex;
+    }
+    .terminal-help {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .term-page {
+      gap: 0.5rem;
+      padding-inline: 0.5rem;
+    }
+    .chrome-title {
+      display: none;
+    }
+  }
+</style>
