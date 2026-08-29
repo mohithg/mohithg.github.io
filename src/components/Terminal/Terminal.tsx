@@ -69,7 +69,11 @@ export default function TerminalApp() {
       // Private mode or storage disabled. Treat every visit as the first.
     }
 
-    const root: FsNode = buildContent();
+    // The clock lives out here, not in the engine.
+    const d = new Date();
+    const root: FsNode = buildContent(
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+    );
     let state: EngineState = initialState({
       now: Date.now(),
       firstVisit,

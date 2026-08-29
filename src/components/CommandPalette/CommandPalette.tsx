@@ -38,13 +38,13 @@ function buildCommands(): Cmd[] {
     },
     {
       id: 'curl',
-      label: 'Copy · curl mohithg.com',
+      label: 'Copy · curl -sL mohithg.com',
       hint: 'the portfolio, in your terminal',
       group: 'actions',
       icon: TerminalIcon,
       onSelect: async () => {
         try {
-          await navigator.clipboard.writeText('curl mohithg.com');
+          await navigator.clipboard.writeText('curl -sL mohithg.com');
           toast('copied. paste it into a terminal');
         } catch {
           window.location.href = '/terminal';

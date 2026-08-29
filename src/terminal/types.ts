@@ -34,7 +34,27 @@ export type Block =
   | { t: 'code'; text: string }
   | { t: 'quote'; text: string }
   | { t: 'rule' }
-  | { t: 'blank' };
+  | { t: 'blank' }
+  /**
+   * Data graphics. Like every other block these carry no colour: they name a
+   * semantic tone and the renderer resolves it against the active theme.
+   * Dates are already absolute, so nothing downstream needs a clock.
+   */
+  | {
+      t: 'timeline';
+      spans: readonly {
+        label: string;
+        /** 'YYYY-MM'. */
+        start: string;
+        /** 'YYYY-MM'. Already resolved, never 'present'. */
+        end: string;
+        tone: Tone;
+      }[];
+    }
+  | { t: 'bars'; rows: readonly { label: string; value: number; tone: Tone }[] };
+
+/** Semantic colour roles, resolved against a Theme at paint time. */
+export type Tone = 'current' | 'flagship' | 'past' | 'accent' | 'accent2' | 'accent3';
 
 export type Body = readonly Block[];
 

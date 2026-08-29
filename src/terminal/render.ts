@@ -33,7 +33,8 @@ import {
 } from './ansi';
 import { displayPath, listDir, resolvePath } from './fs';
 import { SIDEBAR_W, geometry } from './layout';
-import type { Block, Body, EngineState, Focus, Frame, FsNode, Theme, Viewport } from './types';
+import { bars, colorPen, plainPen, timeline } from './chart';
+import type { Block, Body, EngineState, Focus, Frame, FsNode, Theme, Tone, Viewport } from './types';
 
 /* ------------------------------------------------------------------ *
  * Layout constants
@@ -297,8 +298,72 @@ function renderBlock(b: Block, w: number, theme: Theme | null): string[] {
     case 'blank':
       return [''];
 
+    case 'timeline': {
+      if (b.spans.length === 0) return [''];
+      const pen = t ? colorPen() : plainPen();
+      // The chart needs a "today" to bound the axis, and the spans already
+      // carry absolute end dates, so the latest of them is exactly that.
+      const now = b.spans.reduce((max, sp) => (sp.end > max ? sp.end : max), b.spans[0].end);
+      const lines = timeline(
+        b.spans.map((sp) => ({
+          label: sp.label,
+          start: sp.start,
+          end: sp.end,
+          color: tone(sp.tone, t),
+          emphasis: sp.tone === 'current' || sp.tone === 'flagship',
+        })),
+        { width: w, pen, theme: t ?? PLAIN_THEME, now },
+      );
+      return lines.length > 0 ? lines : [''];
+    }
+
+    case 'bars': {
+      if (b.rows.length === 0) return [''];
+      const pen = t ? colorPen() : plainPen();
+      const lines = bars(
+        b.rows.map((r) => ({ label: r.label, value: r.value, color: tone(r.tone, t) })),
+        { width: w, pen, theme: t ?? PLAIN_THEME, labelW: Math.min(26, Math.floor(w / 2)) },
+      );
+      return lines.length > 0 ? lines : [''];
+    }
+
     default:
       return [''];
+  }
+}
+
+/** Stand-in so the chart helpers have a Theme to read in plain mode. */
+const PLAIN_THEME: Theme = {
+  name: 'plain',
+  bg: '#000000',
+  fg: '#ffffff',
+  dim: '#888888',
+  muted: '#666666',
+  accent: '#ffffff',
+  accent2: '#ffffff',
+  accent3: '#ffffff',
+  border: '#444444',
+  borderActive: '#ffffff',
+  selBg: '#ffffff',
+  selFg: '#000000',
+};
+
+/** Semantic tone to a concrete colour from the active theme. */
+function tone(name: Tone, t: Theme | null): string {
+  const theme = t ?? PLAIN_THEME;
+  switch (name) {
+    case 'current':
+      return theme.accent2;
+    case 'flagship':
+      return theme.accent;
+    case 'past':
+      return theme.muted;
+    case 'accent':
+      return theme.accent;
+    case 'accent2':
+      return theme.accent2;
+    case 'accent3':
+      return theme.accent3;
   }
 }
 
@@ -524,6 +589,9 @@ function indexLines(dir: FsNode | null, w: number, theme: Theme | null): string[
   // The root node's name is the empty string, so fall through it with || here.
   const head: Block[] = [{ t: 'h', level: 1, text: dir.title || dir.name || '/' }];
   if (dir.summary) head.push({ t: 'blank' }, { t: 'p', text: dir.summary });
+  // A directory may carry a body of its own, which is how /writing shows the
+  // essay counts as a chart above its listing.
+  if (dir.body?.length) head.push({ t: 'blank' }, ...dir.body);
   head.push({ t: 'blank' });
   const out = theme ? renderBlocks(head, cw, theme) : renderPlain(head, cw);
 

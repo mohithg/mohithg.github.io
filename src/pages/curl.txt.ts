@@ -10,7 +10,12 @@ import { renderCard } from '../terminal/card';
 import { buildContent } from '../terminal/content';
 
 export function GET(): Response {
-  return new Response(renderCard(buildContent(), { color: true }), {
+  // The clock lives out here. Nothing under src/terminal/ reads it, which is
+  // what keeps every frame a pure function of its inputs.
+  const d = new Date();
+  const now = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+  return new Response(renderCard(buildContent(now), { color: true, now }), {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'public, max-age=300, s-maxage=3600',

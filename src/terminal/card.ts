@@ -22,6 +22,9 @@ import { renderBanner, bannerPlain } from './banner';
 import { DEFAULT_THEME, themeByName } from './theme';
 import { listDir, resolvePath, walk } from './fs';
 import { SITE } from '../lib/site';
+import { CAREER } from '../lib/career';
+import { PILLARS } from '../lib/writing';
+import { bars, colorPen, legend, plainPen, timeline, type BarRow, type Span } from './chart';
 import type { Block, Body, FsNode, Theme } from './types';
 
 export type CardOptions = {
@@ -30,6 +33,12 @@ export type CardOptions = {
   /** Defaults to 76, which leaves margin inside an 80-column terminal. */
   cols?: number;
   theme?: Theme;
+  /**
+   * Today as 'YYYY-MM'. Passed in rather than read here, because nothing under
+   * src/terminal/ touches the clock. Defaults to the newest date the career
+   * data knows about, which keeps a caller that forgets from drawing nonsense.
+   */
+  now?: string;
 };
 
 const DEFAULT_COLS = 76;
@@ -60,6 +69,8 @@ const makePen = (color: boolean): Pen =>
   color
     ? { ink: ansi.paint, strong: ansi.bold, faint: ansi.dim, eol: ansi.RESET }
     : { ink: (_hex, s) => s, strong: (s) => s, faint: (s) => s, eol: '' };
+
+const chartPen = (color: boolean) => (color ? colorPen() : plainPen());
 
 /**
  * Truncation cuts a string wherever the column runs out, which can land between
@@ -422,6 +433,85 @@ function whereLine(root: FsNode): string {
   return SITE.location;
 }
 
+
+/* ------------------------------------------------------------------ *
+ * Data graphics
+ * ------------------------------------------------------------------ */
+
+/** Product name where a company has one, since that is what people recognise. */
+function shortName(company: string): string {
+  const parts = company.split(' · ');
+  return (parts.length > 1 ? parts[parts.length - 1] : parts[0]).trim();
+}
+
+const monthIndex = (ym: string): number => {
+  const m = /^(\d{4})-(\d{2})/.exec(ym);
+  return m ? Number(m[1]) * 12 + (Number(m[2]) - 1) : 0;
+};
+
+/**
+ * The career as spans, oldest last so the chart reads top-down like the resume.
+ * Colour carries meaning: the current chapter, the ones worth stopping on, and
+ * everything else.
+ */
+function careerSpans(theme: Theme): Span[] {
+  return CAREER.map((c) => ({
+    label: shortName(c.company),
+    start: c.start,
+    end: c.end,
+    color: c.end === 'present' ? theme.accent2 : c.flagship ? theme.accent : theme.muted,
+    emphasis: c.end === 'present' || Boolean(c.flagship),
+  }));
+}
+
+/** Essay counts per pillar, largest first, straight off the built tree. */
+function pillarBars(root: FsNode, theme: Theme): BarRow[] {
+  const writing = resolvePath(root, '/writing');
+  if (!writing || writing.kind !== 'dir') return [];
+  const accents = [theme.accent, theme.accent2, theme.accent3];
+  return listDir(writing)
+    .map((dir) => ({
+      label: dir.title ?? dir.name,
+      value: listDir(dir).length,
+      id: dir.name,
+    }))
+    .filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .map((r, i) => ({
+      label: r.label,
+      value: r.value,
+      // Cycle the three site accents so the chart reads as one palette rather
+      // than a rainbow.
+      color: accents[i % accents.length],
+    }));
+}
+
+const essayCount = (root: FsNode): number => {
+  const writing = resolvePath(root, '/writing');
+  if (!writing || writing.kind !== 'dir') return 0;
+  return listDir(writing).reduce((n, dir) => n + listDir(dir).length, 0);
+};
+
+/**
+ * The headline numbers, on one line between hairlines. Every value is counted
+ * from the same data the rest of the card is built from, so none of it can rot.
+ */
+function statStrip(root: FsNode, cols: number, pen: Pen, theme: Theme, now: string): string[] {
+  const first = Math.min(...CAREER.map((c) => monthIndex(c.start)));
+  const years = Math.max(1, Math.floor((monthIndex(now) - first) / 12));
+  const stats: [string, string][] = [
+    [String(years), 'years'],
+    [String(CAREER.length), 'companies'],
+    [String(essayCount(root)), 'essays'],
+  ];
+  const line = stats
+    .map(([v, k]) => `${pen.strong(pen.ink(theme.accent2, v))} ${pen.faint(k)}`)
+    .join(pen.faint('   ·   '));
+
+  const rule = pen.ink(theme.border, ansi.BOX.h.repeat(cols));
+  return [rule, ansi.center(line, cols), rule];
+}
+
 /* ------------------------------------------------------------------ *
  * Card
  * ------------------------------------------------------------------ */
@@ -438,81 +528,104 @@ export function renderCard(root: FsNode, opts: CardOptions): string {
   const pen = makePen(opts.color);
   const inner = cols - 4;
 
+  const cpen = chartPen(opts.color);
+  const now =
+    opts.now ??
+    CAREER.reduce((max, c) => (c.end !== 'present' && c.end > max ? c.end : max), CAREER[0].start);
+
   const out: string[] = [''];
   out.push(...heading(cols, theme, opts.color, pen));
   out.push('');
   for (const l of ansi.wrap(SITE.tagline, cols - 4)) out.push(ansi.center(l, cols));
   out.push(ansi.center(pen.faint(whereLine(root)), cols));
   out.push('');
+  out.push(...statStrip(root, cols, pen, theme, now));
+  out.push('');
 
-  const sections: Array<[string, SectionSpec]> = [
-    [
-      'ABOUT',
-      { paths: ['/about.md', '/about', '/README.md', '/whoami.md'], shape: 'lead', lines: 10 },
-    ],
-    [
-      'EXPERIENCE',
-      {
-        paths: ['/resume.md', '/experience.md', '/career.md', '/experience', '/work'],
-        shape: 'list',
-        lines: 10,
-        entries: 6,
-        summary: 1,
-      },
-    ],
-    [
-      'WHAT I BUILD',
-      {
-        paths: ['/stack.md', '/build.md', '/what-i-build.md', '/build', '/skills.md'],
-        shape: 'outline',
-        // 6 entries at up to 3 lines each. Too small a cap silently drops the
-        // last surfaces rather than shortening them.
-        lines: 18,
-        entries: 6,
-      },
-    ],
-  ];
+  const about = section(
+    root,
+    { paths: ['/about.md', '/about', '/README.md', '/whoami.md'], shape: 'lead', lines: 10 },
+    inner,
+    pen,
+    theme,
+  );
+  if (about.length > 0) out.push(...box('ABOUT', about, cols, pen, theme), '');
 
-  for (const [title, spec] of sections) {
-    const lines = section(root, spec, inner, pen, theme);
-    if (lines.length > 0) out.push(...box(title, lines, cols, pen, theme), '');
-  }
+  /* ---- EXPERIENCE, as a gantt ---- */
 
-  const writingNode = firstNode(root, ['/writing', '/writing.md', '/blog']);
-  const writing = section(
+  // The chart is the point of this card. Eleven years across seven companies
+  // has a shape, and a bulleted list throws that shape away: you cannot see
+  // from a list that Codebrahma and Rippling overlap, or how long the current
+  // chapter has run. Falls back to the list if the terminal is too narrow.
+  const chart = timeline(careerSpans(theme), { width: inner, pen: cpen, theme, now });
+  const experience =
+    chart.length > 0
+      ? [
+          ...chart,
+          // The legend explains a colour code, so it is noise in plain mode
+          // where every swatch renders as the same block.
+          ...(opts.color
+            ? [
+                '',
+                ...legend(
+                  [
+                    { label: 'current', color: theme.accent2 },
+                    { label: 'selected work', color: theme.accent },
+                    { label: 'earlier', color: theme.muted },
+                  ],
+                  { width: inner, pen: cpen },
+                ),
+              ]
+            : []),
+        ]
+      : section(
+          root,
+          {
+            paths: ['/resume.md', '/experience.md', '/career.md', '/experience', '/work'],
+            shape: 'list',
+            lines: 10,
+            entries: 7,
+            summary: 1,
+          },
+          inner,
+          pen,
+          theme,
+        );
+  if (experience.length > 0) out.push(...box('EXPERIENCE', experience, cols, pen, theme), '');
+
+  /* ---- WHAT I BUILD ---- */
+
+  const build = section(
     root,
     {
-      paths: ['/writing', '/writing.md', '/blog'],
-      shape: 'listing',
-      // 4 entries at title plus 2 summary lines, with a blank between them.
-      lines: 16,
-      entries: WRITING_ENTRIES,
-      summary: 2,
+      paths: ['/stack.md', '/build.md', '/what-i-build.md', '/build', '/skills.md'],
+      shape: 'outline',
+      // 6 entries at up to 3 lines each. Too small a cap silently drops the
+      // last surfaces rather than shortening them.
+      lines: 18,
+      entries: 6,
     },
     inner,
     pen,
     theme,
   );
-  if (writing.length > 0) {
-    const total = writingNode?.kind === 'dir' ? listDir(writingNode).length : 0;
-    // Counted off what was actually listed, so the number cannot drift from
-    // WRITING_ENTRIES or claim "0 more".
-    const shown = Math.min(WRITING_ENTRIES, total);
-    // The rows above are topics, not essays. Counting the essays underneath
-    // them is the number a reader actually wants, and it comes from the tree
-    // so it cannot drift.
-    const essays = writingNode?.kind === 'dir'
-      ? listDir(writingNode).reduce((n, pillar) => n + listDir(pillar).length, 0)
-      : 0;
-    if (total > shown || essays > 0) {
-      writing.push('');
-      const more = total > shown ? `${total - shown} more topics. ` : '';
-      writing.push(
-        pen.faint(`${more}${essays} essays at `) +
-          pen.ink(theme.accent, `${SITE.domain}/writing`),
-      );
-    }
-    out.push(...box('WRITING', writing, cols, pen, theme), '');
+  if (build.length > 0) out.push(...box('WHAT I BUILD', build, cols, pen, theme), '');
+
+  /* ---- WRITING, as bars ---- */
+
+  // Counts, not a sample. Which subjects he actually keeps returning to is the
+  // interesting thing, and four titles out of eight said nothing about that.
+  const rows = pillarBars(root, theme);
+  const writingBars = bars(rows, { width: inner, pen: cpen, theme, labelW: 26 });
+  if (writingBars.length > 0) {
+    const total = essayCount(root);
+    const body = [
+      ...writingBars,
+      '',
+      pen.faint(`${total} essays across ${rows.length} subjects, all at `) +
+        pen.ink(theme.accent, `${SITE.domain}/writing`),
+    ];
+    out.push(...box('WRITING', body, cols, pen, theme), '');
   }
 
   out.push(...box('LINKS', linkRows(root, inner, pen, theme), cols, pen, theme));
@@ -532,7 +645,7 @@ export function renderCard(root: FsNode, opts: CardOptions): string {
   out.push(`  ${pen.strong(pen.ink(theme.accent, `${SITE.url}/terminal`))}`);
   if (opts.color) {
     out.push('');
-    out.push(`  ${pen.faint(`no color: curl ${SITE.domain}/curl.plain.txt`)}`);
+    out.push(`  ${pen.faint(`no color: curl -sL ${SITE.domain}/curl.plain.txt`)}`);
   }
   out.push('');
 

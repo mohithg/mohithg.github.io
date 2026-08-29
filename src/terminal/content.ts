@@ -236,12 +236,37 @@ function stack(): Block[] {
   return blocks;
 }
 
-function career(): Block[] {
-  const blocks: Block[] = [{ t: 'h', level: 1, text: 'Career' }];
+/** Product name where a company has one, since that is what people recognise. */
+function shortName(company: string): string {
+  const parts = company.split(' \u00b7 ');
+  return (parts.length > 1 ? parts[parts.length - 1] : parts[0]).trim();
+}
+
+function career(asOf: string): Block[] {
   const nodes = careerNewestFirst();
+
+  // The chart first, because the shape of eleven years across seven companies
+  // is the thing a list cannot show: what overlapped what, and how long the
+  // current chapter has run.
+  const blocks: Block[] = [
+    { t: 'h', level: 1, text: 'Career' },
+    { t: 'blank' },
+    {
+      t: 'timeline',
+      spans: nodes.map((c) => ({
+        label: shortName(c.company),
+        start: c.start,
+        end: c.end === 'present' ? asOf : c.end,
+        tone: c.end === 'present' ? ('current' as const) : c.flagship ? ('flagship' as const) : ('past' as const),
+      })),
+    },
+    { t: 'blank' },
+    { t: 'rule' },
+  ];
 
   nodes.forEach((node, i) => {
     if (i > 0) blocks.push({ t: 'blank' }, { t: 'rule' });
+    if (i === 0) blocks.push({ t: 'blank' });
     blocks.push(
       { t: 'blank' },
       { t: 'h', level: 2, text: node.company },
@@ -450,6 +475,14 @@ function writingDir(): FsNode {
       }),
     );
 
+  // Counts as a chart above the listing. Which subjects he keeps returning to
+  // is the interesting thing, and a directory listing alone does not show it.
+  const tones = ['accent', 'accent2', 'accent3'] as const;
+  const counted = pillars
+    .map((dir) => ({ label: dir.title ?? dir.name, value: dir.children?.length ?? 0 }))
+    .sort((a, b) => b.value - a.value)
+    .map((row, i) => ({ ...row, tone: tones[i % tones.length] }));
+
   return {
     name: 'writing',
     kind: 'dir',
@@ -458,6 +491,7 @@ function writingDir(): FsNode {
     summary: `${POST_ENTRIES.length} essays. ${TERMINAL_COPY.summary.writing}`,
     href: '/writing',
     order: 8,
+    body: counted.length > 0 ? [{ t: 'bars', rows: counted }] : undefined,
     children: pillars,
   };
 }
@@ -471,7 +505,13 @@ function writingDir(): FsNode {
  * through buildFs(), so callers can hold it or rebuild it without sharing
  * mutable nodes.
  */
-export function buildContent(): FsNode {
+export function buildContent(today?: string): FsNode {
+  // 'YYYY-MM'. Passed in because nothing under src/terminal/ reads the clock.
+  // Falling back to the newest date the career data knows about keeps a caller
+  // that forgets from drawing a chart that stops in the past.
+  const asOf =
+    today ??
+    CAREER.reduce((max, c) => (c.end !== 'present' && c.end > max ? c.end : max), CAREER[0].start);
   const now = currentRole();
   const years = careerNewestFirst().map((c) => c.start.slice(0, 4));
 
@@ -517,7 +557,7 @@ export function buildContent(): FsNode {
         path: '',
         title: 'Career',
         summary: `${CAREER.length} chapters, ${years[years.length - 1]} to now.`,
-        body: career(),
+        body: career(asOf),
         href: '/#career',
         order: 3,
       },

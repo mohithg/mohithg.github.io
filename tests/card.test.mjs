@@ -35,9 +35,14 @@ test('card: lists every career chapter', skip || {}, () => {
   const { companies } = sources();
   assert.ok(companies.length >= 7, 'sanity: parsed the career file');
   for (const company of companies) {
-    // The card abbreviates a long company line, so match its distinctive head.
-    const head = company.split(' · ')[0];
-    assert.ok(card.includes(head), `EXPERIENCE box is missing "${head}"`);
+    // The timeline labels each row with the product name where there is one,
+    // because that is what a reader recognises: "PortfolioPilot", not
+    // "Global Predictions". Accept either half of a two-part company line.
+    const parts = company.split(' · ').map((x) => x.trim());
+    assert.ok(
+      parts.some((part) => card.includes(part)),
+      `EXPERIENCE box is missing "${company}"`,
+    );
   }
 });
 
@@ -79,7 +84,7 @@ test('card: every line is exactly 76 columns, and the plain one has no escapes',
 
 test('card: states the real essay count, not the number of topics shown', skip || {}, () => {
   const card = readFileSync(CARD, 'utf8');
-  const m = /(\d+) essays at/.exec(card);
+  const m = /(\d+) essays across/.exec(card);
   assert.ok(m, 'the writing box should state an essay count');
   const claimed = Number(m[1]);
   const actual = Object.keys(JSON.parse(readFileSync('src/lib/reading-times.json', 'utf8'))).length;
