@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/sections/Hero.astro';
 import CareerDag from '../components/sections/CareerDag.astro';
+import TerminalTeaser from '../components/sections/TerminalTeaser.astro';
 import SelectedWork from '../components/sections/SelectedWork.astro';
 import OtherChapters from '../components/sections/OtherChapters.astro';
 import WhatIBuild from '../components/sections/WhatIBuild.astro';
@@ -78,6 +79,7 @@ const homeJsonLd = {
 <Base jsonLd={homeJsonLd}>
   <Hero />
   <CareerDag />
+  <TerminalTeaser />
   <SelectedWork />
   <OtherChapters />
   <WhatIBuild />

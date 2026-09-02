@@ -1,0 +1,369 @@
+---
+/**
+ * The homepage's door to /terminal.
+ *
+ * A terminal that types itself out once it scrolls into view and then stops at
+ * a blinking prompt. It shows the thing nobody expects, an answer in his own
+ * voice inside an SSH session, rather than announcing that a terminal exists.
+ *
+ * Deliberately not xterm.js. That is 137KB for a decoration on the busiest page
+ * on the site. This renders as plain markup with a few hundred bytes of script,
+ * and the one line that could drift, the answer itself, is read from the same
+ * corpus the real terminal answers from.
+ */
+import { ArrowRight } from 'lucide-react';
+import { match } from '../Chat/match';
+import { wrap } from '../../terminal/ansi';
+import { SITE } from '../../lib/site';
+
+const QUESTION = 'why should I hire you as a founding engineer';
+const COLS = 54;
+
+const hit = match(QUESTION);
+const answer = hit.kind === 'hit' ? hit.qna.answer : '';
+
+/** The corpus is markdown-lite. The terminal renders it; here it is stripped. */
+const plain = answer
+  .replace(/\*\*([^*]+)\*\*/g, '$1')
+  .replace(/\*([^*]+)\*/g, '$1')
+  .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+/** Two sentences is the tease. The rest is the reason to click. */
+const excerpt = plain.split('. ').slice(0, 2).join('. ') + '.';
+
+type Line = { text: string; tone: 'cmd' | 'sys' | 'answer' | 'dim' | 'blank' };
+
+const LINES: Line[] = [
+  { text: '$ ssh mohithg.com', tone: 'cmd' },
+  { text: 'ED25519 key fingerprint is SHA256:kQ8vN2rTxL9pWc4m...', tone: 'sys' },
+  { text: "Warning: Permanently added 'mohithg.com' to known hosts.", tone: 'sys' },
+  { text: '', tone: 'blank' },
+  { text: `~ $ ask "${QUESTION}"`, tone: 'cmd' },
+  { text: '', tone: 'blank' },
+  ...wrap(excerpt, COLS - 2).map((l, i) => ({
+    text: i === 0 ? `▸ ${l}` : `  ${l}`,
+    tone: 'answer' as const,
+  })),
+  { text: '', tone: 'blank' },
+  { text: '~ $ ', tone: 'cmd' },
+];
+
+/** Commands are typed a character at a time; everything else prints whole. */
+const typed = new Set(['cmd']);
+
+const esc = (t: string): string =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * Built as a string rather than as markup, because anything inside a <pre> is
+ * literal: template indentation and the newlines between JSX elements would all
+ * render as part of the screen.
+ */
+const screenHtml =
+  LINES.map(
+    (l, i) =>
+      `<span class="t-${l.tone}">${esc(l.text)}${i === LINES.length - 1 ? '' : '\n'}</span>`,
+  ).join('') + '<span class="teaser-caret" aria-hidden="true"></span>';
+
+const linesJson = JSON.stringify(
+  LINES.map((l) => [l.text, l.tone, typed.has(l.tone) ? 1 : 0]),
+);
+---
+
+<section class="teaser" aria-labelledby="teaser-heading">
+  <div class="teaser-inner">
+    <p data-reveal style="--i: 0" class="teaser-eyebrow">/ also available as a shell</p>
+    <h2 id="teaser-heading" class="sr-only">The same career, as a terminal</h2>
+
+    <a
+      data-reveal
+      style="--i: 1"
+      href="/terminal"
+      class="teaser-window group"
+      aria-label="Open the interactive terminal"
+    >
+      <span class="teaser-chrome" aria-hidden="true">
+        <span class="teaser-dot teaser-dot-close"></span>
+        <span class="teaser-dot teaser-dot-min"></span>
+        <span class="teaser-dot teaser-dot-max"></span>
+        <span class="teaser-title">mohith@{SITE.domain}: ~</span>
+      </span>
+
+      <pre class="teaser-screen" data-teaser data-lines={linesJson} set:html={screenHtml} />
+
+      <span class="teaser-cta">
+        your turn
+        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+      </span>
+    </a>
+
+    <div data-reveal style="--i: 2" class="teaser-curl">
+      <code>$ curl -sL {SITE.domain}</code>
+      <button type="button" data-curl-copy aria-label="Copy the curl command">copy</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Types the screen out once, when it first scrolls into view. The markup
+  // already contains the finished frame, so no-JS and reduced-motion readers
+  // see the same thing immediately and nothing ever shifts.
+  const screen = document.querySelector<HTMLPreElement>('[data-teaser]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (screen && !reduced) {
+    const raw = screen.dataset.lines;
+    const lines: [string, string, number][] = raw ? JSON.parse(raw) : [];
+    const caret = screen.querySelector('.teaser-caret');
+
+    let played = false;
+    const play = () => {
+      if (played) return;
+      played = true;
+
+      // Rebuild from empty. Height is already reserved by the finished frame,
+      // so clearing the text cannot collapse the box.
+      const prev = screen.getBoundingClientRect().height;
+      screen.style.minHeight = `${prev}px`;
+      for (const el of screen.querySelectorAll('span:not(.teaser-caret)')) el.remove();
+
+      let i = 0;
+      const next = () => {
+        if (i >= lines.length) {
+          caret?.classList.add('is-live');
+          return;
+        }
+        const [text, tone, isTyped] = lines[i];
+        i += 1;
+
+        const span = document.createElement('span');
+        span.className = `t-${tone}`;
+        screen.insertBefore(span, caret);
+
+        // Same rule as the server-rendered frame: the last line carries no
+        // newline, so the caret blinks at the end of the prompt.
+        const nl = i === lines.length ? '' : '\n';
+
+        if (!isTyped || text === '') {
+          span.textContent = `${text}${nl}`;
+          setTimeout(next, text === '' ? 60 : 220);
+          return;
+        }
+
+        let c = 0;
+        const tick = () => {
+          c += 1;
+          span.textContent = text.slice(0, c);
+          if (c < text.length) {
+            setTimeout(tick, 26);
+          } else {
+            span.textContent = `${text}${nl}`;
+            setTimeout(next, 420);
+          }
+        };
+        tick();
+      };
+      next();
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            play();
+            io.disconnect();
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(screen);
+  } else if (screen) {
+    screen.querySelector('.teaser-caret')?.classList.add('is-live');
+  }
+
+  // Click to copy the curl line.
+  const copy = document.querySelector<HTMLButtonElement>('[data-curl-copy]');
+  copy?.addEventListener('click', async () => {
+    const label = copy.textContent;
+    try {
+      await navigator.clipboard.writeText(`curl -sL ${window.location.host}`);
+      copy.textContent = 'copied';
+    } catch {
+      copy.textContent = 'press ctrl+c';
+    }
+    setTimeout(() => {
+      copy.textContent = label;
+    }, 1600);
+  });
+</script>
+
+<style>
+  .teaser {
+    position: relative;
+    padding: 5rem 1.25rem 6rem;
+  }
+  @media (min-width: 640px) {
+    .teaser {
+      padding: 7rem 2rem 8rem;
+    }
+  }
+
+  .teaser-inner {
+    margin: 0 auto;
+    max-width: 46rem;
+  }
+
+  .teaser-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-paper-muted);
+  }
+
+  .teaser-window {
+    position: relative;
+    display: block;
+    margin-top: 1.25rem;
+    overflow: hidden;
+    border: 1px solid var(--color-ink-4);
+    border-radius: 12px;
+    background: var(--color-ink-2);
+    text-decoration: none;
+    box-shadow: 0 24px 70px -40px rgba(0, 0, 0, 0.9);
+    transition:
+      border-color 300ms var(--ease-out-soft),
+      box-shadow 300ms var(--ease-out-soft),
+      transform 300ms var(--ease-out-soft);
+  }
+  .teaser-window:hover {
+    border-color: color-mix(in srgb, var(--color-violet) 45%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-violet) 18%, transparent),
+      0 30px 80px -40px rgba(124, 92, 255, 0.5);
+    transform: translateY(-2px);
+  }
+  .teaser-window:focus-visible {
+    outline: 2px solid var(--color-violet);
+    outline-offset: 3px;
+  }
+
+  .teaser-chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-bottom: 1px solid var(--color-ink-4);
+    background: color-mix(in srgb, var(--color-ink-3) 60%, transparent);
+    padding: 0.5rem 0.75rem;
+  }
+  .teaser-dot {
+    height: 9px;
+    width: 9px;
+    border-radius: 50%;
+    background: var(--color-ink-4);
+  }
+  .teaser-dot-close { background: #ff5f57; }
+  .teaser-dot-min { background: #febc2e; }
+  .teaser-dot-max { background: #28c840; }
+  .teaser-title {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--color-paper-muted);
+  }
+
+  .teaser-screen {
+    margin: 0;
+    overflow-x: auto;
+    padding: 1.1rem 1rem 1.25rem;
+    font-family: var(--font-mono);
+    /* Sized so 54 columns clear a 360px phone without horizontal scroll. */
+    font-size: clamp(0.6rem, 2.55vw, 0.8rem);
+    line-height: 1.65;
+    white-space: pre;
+    color: var(--color-paper-dim);
+    tab-size: 2;
+  }
+
+  .t-cmd { color: var(--color-mint); }
+  .t-sys { color: var(--color-paper-muted); }
+  .t-answer { color: var(--color-paper); }
+  .t-dim,
+  .t-blank { color: var(--color-paper-muted); }
+
+  .teaser-caret {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.05em;
+    translate: 0 0.18em;
+    background: var(--color-violet);
+    opacity: 0;
+  }
+  .teaser-caret.is-live {
+    opacity: 1;
+    animation: var(--animate-blink);
+  }
+
+  .teaser-cta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    border-top: 1px solid var(--color-ink-4);
+    padding: 0.6rem 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-paper-muted);
+    transition: color 300ms var(--ease-out-soft);
+  }
+  .teaser-window:hover .teaser-cta {
+    color: var(--color-violet-soft);
+  }
+
+  .teaser-curl {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.9rem;
+    padding: 0 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-paper-muted);
+  }
+  .teaser-curl code {
+    overflow-x: auto;
+    white-space: nowrap;
+    color: var(--color-paper-dim);
+  }
+  .teaser-curl button {
+    flex: 0 0 auto;
+    border: 1px solid var(--color-ink-4);
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    font-family: inherit;
+    font-size: 0.68rem;
+    color: var(--color-paper-muted);
+    transition:
+      border-color 200ms var(--ease-out-soft),
+      color 200ms var(--ease-out-soft);
+  }
+  .teaser-curl button:hover {
+    border-color: color-mix(in srgb, var(--color-mint) 45%, transparent);
+    color: var(--color-mint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .teaser-window {
+      transition: none;
+    }
+    .teaser-window:hover {
+      transform: none;
+    }
+    .teaser-caret.is-live {
+      animation: none;
+    }
+  }
+</style>
