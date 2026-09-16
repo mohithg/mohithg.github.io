@@ -75,6 +75,8 @@ Pattern 2 is fine for most use cases. Pattern 3 is needed where audit trails mat
 
 The crucial part: actually do the deletion. Indexes that grow forever, including content that's no longer in the source, leak ghosts.
 
+The flip side: confirm the doc is actually gone before you delete it. A URL missing from this crawl's export can mean a failed request, a changed filter, or lost access, not a deletion. Diffing the before and after exports first, with something like Agentkit's [RAG snapshot review](https://agentkit.ai/site/tools/rag-snapshot-review.html), separates real removals from crawl failures before you touch the index.
+
 ## Conflicts and ordering
 
 In high-update systems, two updates to the same doc can race. The second update arrives at the indexer first (network lag); the first update arrives second; the index ends up with stale content.
