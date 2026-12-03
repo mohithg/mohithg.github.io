@@ -12,7 +12,7 @@
     "astro": "astro",
     "terminal": "esbuild server/cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/cli.mjs --log-level=warning && node dist-server/cli.mjs",
     "terminal:build": "esbuild server/cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/cli.mjs",
-    "test": "esbuild tests/terminal.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/terminal.test.mjs --log-level=warning && node --test dist-server/terminal.test.mjs tests/worker.test.mjs tests/card.test.mjs",
+    "test": "esbuild tests/terminal.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/terminal.test.mjs --log-level=warning && node --test dist-server/terminal.test.mjs tests/worker.test.mjs tests/card.test.mjs tests/publish-due.test.mjs",
     "reading-times": "node scripts/build-reading-times.mjs"
   },
   "dependencies": {

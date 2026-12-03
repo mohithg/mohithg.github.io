@@ -10,6 +10,7 @@ type FM = {
   publishDate: string;
   pillar: Pillar['id'];
   ogImage?: string;
+  tags?: string[];
 };
 type Props = FM & { frontmatter?: FM };
 
@@ -69,6 +70,7 @@ const articleJsonLd = {
   dateModified: `${publishDate}T00:00:00+00:00`,
   mainEntityOfPage: canonicalUrl,
   articleSection: pillarMeta.title,
+  ...(fm.tags?.length ? { keywords: fm.tags.join(', ') } : {}),
 };
 ---
 

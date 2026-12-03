@@ -1,0 +1,54 @@
+name: Publish scheduled posts
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Publish posts dated on or before this UTC date (YYYY-MM-DD). Empty means today.'
+        required: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish-scheduled
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.due.outputs.published }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - id: due
+        env:
+          DATE_INPUT: ${{ inputs.date }}
+        run: node scripts/publish-due.mjs ${DATE_INPUT:+--date "$DATE_INPUT"}
+
+      - id: commit
+        if: steps.due.outputs.published != '0'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A scheduled src/pages/writing
+          git commit -m "Publish scheduled posts"
+          git push origin HEAD:master
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: publish
+    if: needs.publish.outputs.published != '0'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.publish.outputs.sha }}

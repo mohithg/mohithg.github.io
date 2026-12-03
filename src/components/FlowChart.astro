@@ -1,0 +1,112 @@
+---
+// Build-time flowchart: nodes on a grid, edges routed as straight or elbow lines.
+type NodeKind = 'step' | 'agent' | 'gate' | 'done' | 'store' | 'human';
+type FlowNode = { id: string; label: string; col: number; row: number; kind?: NodeKind };
+type FlowEdge = { from: string; to: string; label?: string; dashed?: boolean; via?: 'left' | 'right' };
+type Props = { title: string; nodes: FlowNode[]; edges: FlowEdge[]; caption?: string };
+
+const { title, nodes, edges, caption } = Astro.props;
+
+const CELL_W = 236;
+const CELL_H = 112;
+const BOX_W = 164;
+const LINE_H = 16;
+const PAD = 64;
+
+const STYLE: Record<NodeKind, { stroke: string; fill: string; dash?: string }> = {
+  step: { stroke: '#6E6E76', fill: '#111118' },
+  agent: { stroke: '#A088FF', fill: '#1A1A24' },
+  gate: { stroke: '#FF5C8A', fill: '#1A1A24' },
+  done: { stroke: '#00E5A0', fill: '#111118' },
+  store: { stroke: '#6E6E76', fill: '#0A0A0F', dash: '5 4' },
+  human: { stroke: '#F5F5F0', fill: '#1A1A24' },
+};
+
+const boxH = (n: FlowNode) => Math.max(44, n.label.split('\n').length * LINE_H + 22);
+const center = (n: FlowNode) => ({ x: PAD + n.col * CELL_W + CELL_W / 2, y: PAD + n.row * CELL_H + CELL_H / 2 });
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const cols = Math.max(...nodes.map((n) => n.col)) + 1;
+const rows = Math.max(...nodes.map((n) => n.row)) + 1;
+const width = cols * CELL_W + PAD * 2;
+const height = rows * CELL_H + PAD * 2;
+const markerId = `arrow-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+function route(edge: FlowEdge) {
+  const a = byId.get(edge.from);
+  const b = byId.get(edge.to);
+  if (!a || !b) throw new Error(`FlowChart "${title}": edge ${edge.from} -> ${edge.to} names a missing node`);
+  const ca = center(a);
+  const cb = center(b);
+  const ha = boxH(a) / 2;
+  const hb = boxH(b) / 2;
+  if (edge.via) {
+    const side = edge.via === 'right' ? 1 : -1;
+    const x0 = ca.x + (side * BOX_W) / 2;
+    const x1 = cb.x + (side * BOX_W) / 2;
+    const xo = (side > 0 ? Math.max(x0, x1) : Math.min(x0, x1)) + side * 22;
+    return { d: `M${x0},${ca.y} H${xo} V${cb.y} H${x1}`, lx: xo + side * 6, ly: (ca.y + cb.y) / 2, anchor: side > 0 ? 'start' : 'end' };
+  }
+  if (a.col === b.col) {
+    const down = cb.y > ca.y;
+    const y0 = ca.y + (down ? ha : -ha);
+    const y1 = cb.y + (down ? -hb : hb);
+    return { d: `M${ca.x},${y0} V${y1}`, lx: ca.x + 8, ly: (y0 + y1) / 2 + 4, anchor: 'start' };
+  }
+  if (a.row === b.row) {
+    const right = cb.x > ca.x;
+    const x0 = ca.x + (right ? BOX_W / 2 : -BOX_W / 2);
+    const x1 = cb.x + (right ? -BOX_W / 2 : BOX_W / 2);
+    return { d: `M${x0},${ca.y} H${x1}`, lx: (x0 + x1) / 2, ly: ca.y - 8, anchor: 'middle' };
+  }
+  const down = cb.y > ca.y;
+  const right = cb.x > ca.x;
+  const y0 = ca.y + (down ? ha : -ha);
+  const x1 = cb.x + (right ? -BOX_W / 2 : BOX_W / 2);
+  return { d: `M${ca.x},${y0} V${cb.y} H${x1}`, lx: ca.x + 8, ly: (y0 + cb.y) / 2, anchor: 'start' };
+}
+
+const drawnEdges = edges.map((e) => ({ ...e, ...route(e) }));
+---
+
+<figure class="not-prose my-10 rounded-xl border border-ink-4 bg-ink-2 p-4 sm:p-6">
+  <div class="overflow-x-auto">
+    <svg
+      role="img"
+      aria-label={title}
+      viewBox={`0 0 ${width} ${height}`}
+      style={`min-width:${Math.min(width, 640)}px;max-width:${width}px`}
+      class="mx-auto h-auto w-full max-w-full"
+      font-family="Geist Mono, ui-monospace, monospace"
+    >
+      <title>{title}</title>
+      <defs>
+        <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9B9B9B" />
+        </marker>
+      </defs>
+      {drawnEdges.map((e) => (
+        <g>
+          <path d={e.d} fill="none" stroke="#9B9B9B" stroke-width="1.4" stroke-dasharray={e.dashed ? '5 4' : undefined} marker-end={`url(#${markerId})`} />
+          {e.label && (
+            <text x={e.lx} y={e.ly} font-size="11" fill="#C8C8CC" stroke="#111118" stroke-width="4" paint-order="stroke" text-anchor={e.anchor}>{e.label}</text>
+          )}
+        </g>
+      ))}
+      {nodes.map((n) => {
+        const c = center(n);
+        const h = boxH(n);
+        const s = STYLE[n.kind ?? 'step'];
+        const lines = n.label.split('\n');
+        return (
+          <g>
+            <rect x={c.x - BOX_W / 2} y={c.y - h / 2} width={BOX_W} height={h} rx="10" fill={s.fill} stroke={s.stroke} stroke-width="1.5" stroke-dasharray={s.dash} />
+            {lines.map((line, i) => (
+              <text x={c.x} y={c.y + (i - (lines.length - 1) / 2) * LINE_H + 4} font-size="12" fill="#F5F5F0" text-anchor="middle">{line}</text>
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+  {caption && <figcaption class="mt-3 text-center font-mono text-xs text-paper-muted">{caption}</figcaption>}
+</figure>
