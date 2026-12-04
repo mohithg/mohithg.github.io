@@ -8,6 +8,7 @@
  *   node scripts/publish-due.mjs [--date YYYY-MM-DD] [--check]
  *
  * --check validates the queue and changes nothing. Dates are UTC.
+ * It also reports runs_dry=true when nothing is scheduled a week or more out.
  */
 
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -59,6 +60,12 @@ export function validate(queue, read) {
 export const dueSlugs = (queue, date) =>
   queue.filter((e) => e.status === 'scheduled' && e.publishDate <= date).map((e) => e.slug);
 
+export const addDays = (date, days) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+
+export const runsDry = (queue, date, days = 7) =>
+  !queue.some((e) => e.status === 'scheduled' && e.publishDate >= addDays(date, days));
+
 export const markPublished = (queue, slugs) =>
   queue.map((e) => (slugs.includes(e.slug) ? { ...e, status: 'published' } : e));
 
@@ -87,8 +94,10 @@ function main(argv) {
     if (due.length) writeFileSync(QUEUE, `${JSON.stringify(markPublished(queue, due), null, 2)}\n`);
   }
   const next = queue.filter((e) => e.status === 'scheduled' && !due.includes(e.slug)).length;
-  process.stdout.write(`${date}: ${due.length} due (${due.join(', ') || 'none'}), ${next} still scheduled\n`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `published=${due.length}\n`);
+  const dry = runsDry(queue, date);
+  process.stdout.write(`${date}: ${due.length} due (${due.join(', ') || 'none'}), ${next} still scheduled${dry ? ', runs dry within 7 days' : ''}\n`);
+  if (process.env.GITHUB_OUTPUT)
+    appendFileSync(process.env.GITHUB_OUTPUT, `published=${due.length}\nruns_dry=${dry}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main(process.argv.slice(2));

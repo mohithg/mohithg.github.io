@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dueSlugs, frontmatterField, markPublished, validate, writingLinks } from '../scripts/publish-due.mjs';
+import { addDays, dueSlugs, runsDry, frontmatterField, markPublished, validate, writingLinks } from '../scripts/publish-due.mjs';
 
 const post = (slug, date, body = '') =>
   `---\ntitle: "T"\npublishDate: "${date}"\nslug: ${slug}\n---\n${body}`;
@@ -64,4 +64,14 @@ test('validate rejects date or slug drift, missing files and duplicates', () => 
 test('validate rejects a draft whose slug is already live', () => {
   const queue = [entry('a', '2026-12-03')];
   assert.match(validate(queue, reader({ a: post('a', '2026-12-03') }, ['a'])).join(), /already exists/);
+});
+
+test('addDays crosses month and year ends', () => {
+  assert.equal(addDays('2026-12-28', 7), '2027-01-04');
+});
+
+test('runsDry is true only when nothing is scheduled a week or more out', () => {
+  const queue = [entry('a', '2026-12-10'), entry('b', '2026-12-20', 'published')];
+  assert.equal(runsDry(queue, '2026-12-04'), true);
+  assert.equal(runsDry([...queue, entry('c', '2026-12-11')], '2026-12-04'), false);
 });

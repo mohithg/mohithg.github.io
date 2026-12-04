@@ -1,8 +1,11 @@
 name: Publish scheduled posts
 
 on:
+  # GitHub drops or delays scheduled runs; publishing is idempotent, so later slots catch a missed one.
   schedule:
     - cron: '30 1 * * *'
+    - cron: '17 6 * * *'
+    - cron: '43 12 * * *'
   workflow_dispatch:
     inputs:
       date:
@@ -11,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -23,9 +27,12 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       published: ${{ steps.due.outputs.published }}
+      runs_dry: ${{ steps.due.outputs.runs_dry }}
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -43,8 +50,24 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A scheduled src/pages/writing
           git commit -m "Publish scheduled posts"
+          git pull --rebase origin master
           git push origin HEAD:master
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  alert:
+    needs: publish
+    if: needs.publish.outputs.runs_dry == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Scheduled post queue has less than a week left
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --title "$TITLE" --body "No draft in scheduled/queue.json is dated a week or more from today. The weekly top-up timer (blog-topup.timer) has probably not run: check scripts/topup/README.md and its log, or run scripts/topup/run.sh by hand."
+          fi
 
   deploy:
     needs: publish
