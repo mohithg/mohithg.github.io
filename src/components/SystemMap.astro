@@ -1,0 +1,404 @@
+---
+// A centre, some spokes, and rings around them, one short line per ring. Rings may be named or only numbered.
+// Wide screens get concentric rings called out on either side; narrow screens get stacked bands.
+// It draws only what the props give it. No client JS.
+type Ring = { name?: string; scar?: string };
+type Center = {
+  top?: string; // label above the hub
+  hub?: string; // label on the hub
+  spokes?: string[]; // one short tag per spoke, e.g. ['A', 'B', 'C']
+  note?: string; // one line under the spokes
+};
+type Props = { title: string; outer: Ring[]; caption?: string; center?: Center; wide?: boolean };
+
+const { title, outer, caption, center = {}, wide = true } = Astro.props;
+const top = center.top ?? 'Me';
+const hub = center.hub ?? 'Hub';
+const spokes = (center.spokes ?? ['A', 'B', 'C']).slice(0, 5);
+const note = center.note;
+const n = outer.length;
+if (n === 0) throw new Error(`SystemMap "${title}": needs at least one ring`);
+
+// Palette (global.css tokens, resolved so the SVG stands alone).
+const INK = '#0A0A0F';
+const INK2 = '#111118';
+const INK3 = '#1A1A24';
+const PAPER = '#F5F5F0';
+const SOFT = '#C8C8CC'; // secondary text, AA on ink
+const VIOLET = '#A088FF';
+const PINK = '#FF5C8A';
+const SCAR_TEXT = '#FF9DB8';
+
+const uid = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'system-map';
+const pad2 = (i: number) => String(i + 1).padStart(2, '0');
+
+// Ring colour runs violet (innermost) to mint (outermost).
+const mix = (a: number, b: number, t: number) => Math.round(a + (b - a) * t);
+const ringColor = (i: number) => {
+  const t = n > 1 ? i / (n - 1) : 0;
+  return `rgb(${mix(160, 0, t)},${mix(136, 229, t)},${mix(255, 160, t)})`;
+};
+
+// Geist Mono advances 0.6em per glyph, so wrapping can be done at build time.
+const CW = 0.64;
+function wrap(text: string, maxChars: number): string[] {
+  const out: string[] = [];
+  let line = '';
+  for (const raw of text.trim().split(/\s+/)) {
+    let word = raw;
+    while (word.length > maxChars) {
+      if (line) { out.push(line); line = ''; }
+      out.push(word.slice(0, maxChars - 1) + '-');
+      word = word.slice(maxChars - 1);
+    }
+    if (!line) line = word;
+    else if (line.length + 1 + word.length <= maxChars) line += ' ' + word;
+    else { out.push(line); line = word; }
+  }
+  if (line) out.push(line);
+  return out.length ? out : [''];
+}
+const longest = (lines: string[]) => Math.max(...lines.map((l) => l.length));
+
+// Markers: shape and colour both differ, so colour is never the only cue.
+const personMark = (x: number, y: number, s = 5) => `<circle cx="${x}" cy="${y}" r="${s}" fill="${PAPER}"/>`;
+const agentMark = (x: number, y: number, s = 5) =>
+  `<rect x="${x - s}" y="${y - s}" width="${s * 2}" height="${s * 2}" rx="${s * 0.45}" fill="${VIOLET}"/>`;
+// A small stitched scar: a failure behind the ring.
+const scarGlyph = (x: number, y: number) =>
+  `<g stroke="${PINK}" stroke-width="1.3" stroke-linecap="round"><path d="M${x - 5},${y + 3.5} L${x + 5},${y - 3.5}"/><path d="M${x - 3.2},${y - 1.2} l2.4,3.4"/><path d="M${x + 0.8},${y - 4} l2.4,3.4"/></g>`;
+
+// A ring's scar tag, wrapped, and the height it takes.
+type Metrics = { scarSize: number; scarLH: number; textW: number };
+function layoutScar(r: Ring, m: Metrics) {
+  const scarChars = Math.floor((m.textW - 30) / (m.scarSize * CW));
+  const scar = r.scar ? wrap(r.scar, scarChars) : [];
+  const scarH = scar.length ? scar.length * m.scarLH + 8 : 0;
+  const scarW = 22 + longest(scar.length ? scar : ['']) * m.scarSize * CW + 10;
+  return { scar, scarH, scarW, height: scarH };
+}
+
+// ---------- Wide layout: rings in the middle, called out left and right ----------
+const W = 1200;
+const PADX = 28;
+const PADY = 30;
+const COLW = 320;
+const CX = W / 2;
+const RC = 124; // hub radius
+const HEAD = 32;
+const WM: Metrics = { scarSize: 11, scarLH: 14, textW: COLW - 42 };
+const ringGap = n > 1 ? Math.min(28, (236 - RC - 22) / (n - 1)) : 0;
+const ringR = (i: number) => RC + 22 + i * ringGap;
+const ROUT = ringR(n - 1);
+
+const groups = outer.map((r, i) => {
+  const g = layoutScar(r, WM);
+  return { i, name: r.name, color: ringColor(i), ...g, h: HEAD + g.height };
+});
+// Split into two columns, in reading order, as evenly as the heights allow.
+let split = n;
+if (n > 1) {
+  let best = Infinity;
+  for (let k = 1; k < n; k++) {
+    const a = groups.slice(0, k).reduce((s, g) => s + g.h, 0);
+    const b = groups.slice(k).reduce((s, g) => s + g.h, 0);
+    if (Math.abs(a - b) < best) { best = Math.abs(a - b); split = k; }
+  }
+}
+const cols = [groups.slice(0, split), groups.slice(split)];
+const BASE_GAP = 30;
+const colH = (c: typeof groups) => c.reduce((s, g) => s + g.h, 0) + Math.max(0, c.length - 1) * BASE_GAP;
+const ringTop = ROUT + 16;
+const ringBottom = ROUT + 16;
+const inner = Math.max(colH(cols[0]), colH(cols[1]), ringTop + ringBottom);
+const H = inner + PADY * 2;
+const CY = PADY + (inner - (ringTop + ringBottom)) / 2 + ringTop;
+
+const placed = cols.flatMap((c, side) => {
+  if (!c.length) return [];
+  const extra = inner - colH(c);
+  const gap = BASE_GAP + (c.length > 1 ? Math.min(44, extra / (c.length - 1)) : 0);
+  const total = c.reduce((s, g) => s + g.h, 0) + (c.length - 1) * gap;
+  let y = PADY + (inner - total) / 2;
+  const s = side === 0 ? -1 : 1;
+  const x0 = side === 0 ? PADX : W - PADX - COLW;
+  return c.map((g) => {
+    const topY = y;
+    y += g.h + gap;
+    const hy = topY + 10; // header midline
+    const r = ringR(g.i);
+    const dy = Math.max(-0.84 * r, Math.min(0.84 * r, hy - CY));
+    const px = CX + s * Math.sqrt(r * r - dy * dy);
+    const py = CY + dy;
+    const sx = side === 0 ? x0 + COLW : x0;
+    const nameW = g.name ? g.name.length * 13 * CW * 1.14 + 6 : -20;
+    return {
+      ...g, side, top: topY, hy, x0, sx, px, py, nameW,
+      stud: g.scar.length > 0,
+      textX: side === 0 ? x0 : x0 + 16,
+      leader: `M${sx},${hy} C${sx - s * 46},${hy} ${px + s * 34},${py} ${px},${py}`,
+    };
+  });
+});
+
+// Hub geometry, shared by both layouts (origin at the hub's column centre).
+const TILE = 34;
+const TILE_GAP = 8;
+const tilesW = spokes.length * TILE + Math.max(0, spokes.length - 1) * TILE_GAP;
+const tileX = (k: number) => -tilesW / 2 + k * (TILE + TILE_GAP);
+const topW = Math.max(96, top.length * 12 * CW + 44);
+const hubW = Math.max(132, hub.length * 12.5 * CW + 48);
+const noteWide = note ? wrap(note, 26).slice(0, 2) : [];
+
+// ---------- Narrow layout: the hub on top, rings stacked beneath ----------
+const MW = 330;
+const MPAD = 14;
+const MM: Metrics = { scarSize: 11.5, scarLH: 15, textW: MW - MPAD * 2 - 24 };
+const noteNarrow = note ? wrap(note, 40) : [];
+const mCoreNoteY = 152;
+const mCoreH = mCoreNoteY + (noteNarrow.length ? noteNarrow.length * 15 + 4 : -8) + 10;
+let my = mCoreH + 26;
+const bands = outer.map((r, i) => {
+  const g = layoutScar(r, MM);
+  const h = 40 + g.height + MPAD;
+  const band = { i, name: r.name, color: ringColor(i), ...g, top: my, h };
+  my += h + 12;
+  return band;
+});
+const MH = my - 12 + 2;
+
+const hasScars = outer.some((r) => r.scar);
+const ringLabel = (r: Ring, i: number) => r.name ?? pad2(i);
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+// Plain-text twin of the drawing: names what is drawn and nothing more.
+const desc =
+  `At the centre: ${top}, and ${lower(hub)}${note ? ` (${note})` : ''}. ` +
+  `Around them sit ${n} rings: ` +
+  outer.map((r, i) => (r.scar ? `${ringLabel(r, i)}, one failure behind it: ${r.scar}` : ringLabel(r, i))).join('. ') +
+  '.';
+---
+
+<figure class:list={['system-map not-prose my-10 rounded-xl border border-ink-4 bg-ink-2 p-3 sm:p-6', wide && 'is-wide']}>
+  <!-- Wide -->
+  <svg
+    role="img"
+    aria-labelledby={`${uid}-wt ${uid}-wd`}
+    viewBox={`0 0 ${W} ${H}`}
+    class="sm-wide mx-auto h-auto w-full"
+    style={`max-width:${W}px`}
+    font-family="Geist Mono, ui-monospace, monospace"
+  >
+    <title id={`${uid}-wt`}>{title}</title>
+    <desc id={`${uid}-wd`}>{desc}</desc>
+    <defs>
+      <radialGradient id={`${uid}-core`}>
+        <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.42" />
+        <stop offset="0.55" stop-color="#7C5CFF" stop-opacity="0.14" />
+        <stop offset="1" stop-color="#7C5CFF" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id={`${uid}-halo`}>
+        <stop offset="0.55" stop-color="#00E5A0" stop-opacity="0" />
+        <stop offset="0.86" stop-color="#00E5A0" stop-opacity="0.07" />
+        <stop offset="1" stop-color="#00E5A0" stop-opacity="0" />
+      </radialGradient>
+      <filter id={`${uid}-blur`} x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+    </defs>
+
+    <!-- Rings, outermost first, each tinting everything inside it -->
+    <circle cx={CX} cy={CY} r={ROUT + 54} fill={`url(#${uid}-halo)`} />
+    {groups.slice().reverse().map((g) => (
+      <g>
+        <circle cx={CX} cy={CY} r={ringR(g.i)} fill={g.color} fill-opacity="0.035" stroke="none" />
+        <circle cx={CX} cy={CY} r={ringR(g.i)} fill="none" stroke={g.color} stroke-width="5" opacity="0.28" filter={`url(#${uid}-blur)`} />
+        <circle cx={CX} cy={CY} r={ringR(g.i)} fill="none" stroke={g.color} stroke-width="1.3" opacity="0.8" />
+      </g>
+    ))}
+    <circle cx={CX} cy={CY} r={RC} fill={INK} stroke="#7C5CFF" stroke-opacity="0.55" stroke-width="1.2" />
+    <circle cx={CX} cy={CY} r={RC} fill={`url(#${uid}-core)`} />
+
+    <!-- Ring index, read down from the top -->
+    {groups.map((g) => (
+      <g>
+        <rect x={CX - 11} y={CY - ringR(g.i) - 6} width="22" height="12" rx="3" fill={INK2} />
+        <text x={CX} y={CY - ringR(g.i) + 3.2} font-size="9" font-weight="500" fill={g.color} text-anchor="middle">{pad2(g.i)}</text>
+      </g>
+    ))}
+
+    <!-- Centre: top label, hub, spokes -->
+    <g transform={`translate(${CX} ${CY})`}>
+      <line x1="0" y1="-68" x2="0" y2="-48" stroke={PAPER} stroke-opacity="0.55" stroke-width="1.2" />
+      {spokes.map((_, k) => (
+        <path d={`M0,-18 C0,0 ${tileX(k) + TILE / 2},-6 ${tileX(k) + TILE / 2},12`} fill="none" stroke={VIOLET} stroke-opacity="0.7" stroke-width="1.2" />
+      ))}
+      <rect x={-topW / 2} y="-92" width={topW} height="24" rx="12" fill={INK3} stroke={PAPER} stroke-width="1.3" />
+      <Fragment set:html={personMark(-topW / 2 + 15, -80, 4.5)} />
+      <text x="9" y="-75.8" font-size="12" fill={PAPER} text-anchor="middle">{top}</text>
+      <rect x={-hubW / 2} y="-48" width={hubW} height="30" rx="8" fill={INK3} stroke={VIOLET} stroke-width="1.5" />
+      <Fragment set:html={agentMark(-hubW / 2 + 16, -33, 4.5)} />
+      <text x="9" y="-28.6" font-size="12.5" font-weight="500" fill={PAPER} text-anchor="middle">{hub}</text>
+      {spokes.map((s, k) => (
+        <g>
+          <rect x={tileX(k)} y="12" width={TILE} height={TILE} rx="7" fill={INK} stroke={SOFT} stroke-opacity="0.75" stroke-width="1" stroke-dasharray="3 3" />
+          <rect x={tileX(k) + 5} y="17" width={TILE - 10} height={TILE - 10} rx="5" fill={INK3} stroke={VIOLET} stroke-width="1.3" />
+          <text x={tileX(k) + TILE / 2} y="33" font-size="11" font-weight="500" fill={PAPER} text-anchor="middle">{s.slice(0, 3)}</text>
+        </g>
+      ))}
+      {noteWide.map((line, k) => (
+        <text x="0" y={66 + k * 13} font-size="10" fill={SOFT} text-anchor="middle">{line}</text>
+      ))}
+    </g>
+
+    <!-- Leaders, and a stud where each one meets its ring -->
+    {placed.map((g) => (
+      <g>
+        <path d={g.leader} fill="none" stroke={g.color} stroke-width="1.1" opacity="0.6" />
+        <circle cx={g.sx} cy={g.hy} r="2.6" fill={g.color} />
+        {g.stud && (
+          <g>
+            <circle cx={g.px} cy={g.py} r="9" fill={INK2} />
+            <circle cx={g.px} cy={g.py} r="4" fill={g.color} />
+          </g>
+        )}
+      </g>
+    ))}
+
+    <!-- Ring callouts -->
+    {placed.map((g) => (
+      <g>
+        <text x={g.textX} y={g.hy + 4.5} font-size="13" font-weight="500" fill={g.color}>{pad2(g.i)}</text>
+        {g.name && <text x={g.textX + 28} y={g.hy + 4.5} font-size="13" font-weight="500" fill={PAPER} letter-spacing="1.8">{g.name.toUpperCase()}</text>}
+        {g.side === 0
+          ? <line x1={Math.min(g.textX + 28 + g.nameW + 10, g.sx - 8)} y1={g.hy} x2={g.sx} y2={g.hy} stroke={g.color} stroke-width="1" opacity="0.45" />
+          : <line x1={Math.min(g.textX + 28 + g.nameW + 10, g.x0 + COLW - 8)} y1={g.hy} x2={g.x0 + COLW} y2={g.hy} stroke={g.color} stroke-width="1" opacity="0.3" />}
+        {g.side === 1 && <line x1={g.sx} y1={g.hy} x2={g.sx + 9} y2={g.hy} stroke={g.color} stroke-width="1" opacity="0.6" />}
+        {g.scar.length > 0 && (
+          <g transform={`translate(${g.textX + 24} ${g.top + HEAD})`}>
+            <rect x="0" y="0" width={g.scarW} height={g.scarH} rx="6" fill={PINK} fill-opacity="0.07" stroke={PINK} stroke-opacity="0.38" />
+            <Fragment set:html={scarGlyph(12, g.scarH / 2)} />
+            {g.scar.map((line, k) => (
+              <text x="24" y={14.5 + k * WM.scarLH} font-size={WM.scarSize} fill={SCAR_TEXT}>{line}</text>
+            ))}
+          </g>
+        )}
+      </g>
+    ))}
+  </svg>
+
+  <!-- Narrow -->
+  <svg
+    role="img"
+    aria-labelledby={`${uid}-nt ${uid}-nd`}
+    viewBox={`0 0 ${MW} ${MH}`}
+    class="sm-narrow mx-auto h-auto w-full"
+    style="max-width:460px"
+    font-family="Geist Mono, ui-monospace, monospace"
+  >
+    <title id={`${uid}-nt`}>{title}</title>
+    <desc id={`${uid}-nd`}>{desc}</desc>
+    <defs>
+      <radialGradient id={`${uid}-ncore`} cx="0.5" cy="0.36" r="0.62">
+        <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.4" />
+        <stop offset="0.6" stop-color="#7C5CFF" stop-opacity="0.1" />
+        <stop offset="1" stop-color="#7C5CFF" stop-opacity="0" />
+      </radialGradient>
+      <clipPath id={`${uid}-nclip`}><rect x="0.75" y="0.75" width={MW - 1.5} height={mCoreH - 1.5} rx="14" /></clipPath>
+    </defs>
+
+    <!-- Centre -->
+    <rect x="0.75" y="0.75" width={MW - 1.5} height={mCoreH - 1.5} rx="14" fill={INK} stroke="#7C5CFF" stroke-opacity="0.55" stroke-width="1.2" />
+    <g clip-path={`url(#${uid}-nclip)`}>
+      <rect x="0" y="0" width={MW} height={mCoreH} fill={`url(#${uid}-ncore)`} />
+      {groups.map((g) => (
+        <circle cx={MW / 2} cy="69" r={96 + g.i * 16} fill="none" stroke={g.color} stroke-width="1" opacity="0.3" />
+      ))}
+    </g>
+    <g transform={`translate(${MW / 2} 0)`}>
+      <line x1="0" y1="40" x2="0" y2="54" stroke={PAPER} stroke-opacity="0.55" stroke-width="1.2" />
+      {spokes.map((_, k) => (
+        <path d={`M0,84 C0,98 ${tileX(k) + TILE / 2},92 ${tileX(k) + TILE / 2},104`} fill="none" stroke={VIOLET} stroke-opacity="0.7" stroke-width="1.2" />
+      ))}
+      <rect x={-topW / 2} y="16" width={topW} height="24" rx="12" fill={INK3} stroke={PAPER} stroke-width="1.3" />
+      <Fragment set:html={personMark(-topW / 2 + 15, 28, 4.5)} />
+      <text x="9" y="32.2" font-size="12" fill={PAPER} text-anchor="middle">{top}</text>
+      <rect x={-hubW / 2} y="54" width={hubW} height="30" rx="8" fill={INK3} stroke={VIOLET} stroke-width="1.5" />
+      <Fragment set:html={agentMark(-hubW / 2 + 16, 69, 4.5)} />
+      <text x="9" y="73.4" font-size="12.5" font-weight="500" fill={PAPER} text-anchor="middle">{hub}</text>
+      {spokes.map((s, k) => (
+        <g>
+          <rect x={tileX(k)} y="104" width={TILE} height={TILE} rx="7" fill={INK} stroke={SOFT} stroke-opacity="0.75" stroke-width="1" stroke-dasharray="3 3" />
+          <rect x={tileX(k) + 5} y="109" width={TILE - 10} height={TILE - 10} rx="5" fill={INK3} stroke={VIOLET} stroke-width="1.3" />
+          <text x={tileX(k) + TILE / 2} y="125" font-size="11" font-weight="500" fill={PAPER} text-anchor="middle">{s.slice(0, 3)}</text>
+        </g>
+      ))}
+      {noteNarrow.map((line, k) => (
+        <text x="0" y={mCoreNoteY + 8 + k * 15} font-size="11" fill={SOFT} text-anchor="middle">{line}</text>
+      ))}
+    </g>
+
+    <!-- Spine from the centre down through every ring -->
+    <line x1={MW / 2} y1={mCoreH} x2={MW / 2} y2={mCoreH + 26} stroke={ringColor(0)} stroke-width="1.2" opacity="0.7" />
+    {bands.slice(1).map((b) => (
+      <line x1={MW / 2} y1={b.top - 12} x2={MW / 2} y2={b.top} stroke={b.color} stroke-width="1.2" opacity="0.7" />
+    ))}
+
+    {bands.map((b) => (
+      <g transform={`translate(0 ${b.top})`}>
+        <rect x="0.75" y="0.75" width={MW - 1.5} height={b.h - 1.5} rx="12" fill={b.color} fill-opacity="0.05" stroke={b.color} stroke-opacity="0.5" stroke-width="1.2" />
+        <rect x="0.75" y="12" width="3" height={b.h - 24} rx="1.5" fill={b.color} />
+        <text x={MPAD + 2} y="27" font-size="13" font-weight="500" fill={b.color}>{pad2(b.i)}</text>
+        {b.name && <text x={MPAD + 30} y="27" font-size="13" font-weight="500" fill={PAPER} letter-spacing="1.8">{b.name.toUpperCase()}</text>}
+        {b.scar.length > 0 && (
+          <g transform={`translate(${MPAD + 26} 40)`}>
+            <rect x="0" y="0" width={b.scarW} height={b.scarH} rx="6" fill={PINK} fill-opacity="0.07" stroke={PINK} stroke-opacity="0.38" />
+            <Fragment set:html={scarGlyph(12, b.scarH / 2)} />
+            {b.scar.map((line, k) => (
+              <text x="24" y={15.5 + k * MM.scarLH} font-size={MM.scarSize} fill={SCAR_TEXT}>{line}</text>
+            ))}
+          </g>
+        )}
+      </g>
+    ))}
+  </svg>
+
+  <!-- Legend -->
+  <ul class="mt-4 flex list-none flex-wrap items-center justify-center gap-x-5 gap-y-2 p-0 font-mono text-[11px] uppercase tracking-[0.14em] text-[#C8C8CC]">
+    <li class="flex items-center gap-2">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><Fragment set:html={personMark(7, 7, 4.5)} /></svg>
+      human
+    </li>
+    <li class="flex items-center gap-2">
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><Fragment set:html={agentMark(7, 7, 4.5)} /></svg>
+      agent
+    </li>
+    {hasScars && (
+      <li class="flex items-center gap-2">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><Fragment set:html={scarGlyph(7, 7)} /></svg>
+        <span class="text-[#FF9DB8]">a failure behind it</span>
+      </li>
+    )}
+  </ul>
+  {caption && <figcaption class="mt-3 text-center font-mono text-xs text-paper-dim">{caption}</figcaption>}
+
+  <!-- Full content for screen readers -->
+  <ol class="sr-only">
+    {outer.map((r, i) => (
+      <li>{ringLabel(r, i)}{r.scar ? `. One failure behind it: ${r.scar}` : ''}</li>
+    ))}
+  </ol>
+</figure>
+
+<style>
+  .sm-wide { display: none; }
+  @media (min-width: 1080px) {
+    .sm-wide { display: block; }
+    .sm-narrow { display: none; }
+    .system-map.is-wide {
+      width: min(1248px, calc(100vw - 48px));
+      max-width: none;
+      margin-left: 50%;
+      transform: translateX(-50%);
+    }
+  }
+</style>

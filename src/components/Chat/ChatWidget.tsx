@@ -40,6 +40,8 @@ export default function ChatWidget() {
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastOpenPrompt = useRef<{ prompt: string; at: number } | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
 
   // global triggers: ⌘ /, [data-chat-trigger], close on Esc
   useEffect(() => {
@@ -62,7 +64,28 @@ export default function ChatWidget() {
     };
     document.addEventListener('click', onTrigger);
 
-    const onCustomOpen = () => setOpen(true);
+    const w = window as unknown as { __pendingChat?: string };
+    const queue = (prompt: string) => {
+      // The same prompt twice within a moment is one request, not two.
+      const now = Date.now();
+      const last = lastOpenPrompt.current;
+      if (last && last.prompt === prompt && now - last.at < 800) return;
+      lastOpenPrompt.current = { prompt, at: now };
+      setPending(prompt);
+    };
+    const onCustomOpen = (e: Event) => {
+      setOpen(true);
+      w.__pendingChat = undefined; // the event is handled, so the fallback is spent
+      const prompt = (e as CustomEvent<{ prompt?: string }>).detail?.prompt?.trim();
+      if (prompt) queue(prompt);
+    };
+    if (w.__pendingChat) {
+      // A click that landed before this widget hydrated.
+      const early = w.__pendingChat.trim();
+      w.__pendingChat = undefined;
+      setOpen(true);
+      if (early) queue(early);
+    }
     document.addEventListener('open-chat', onCustomOpen);
 
     return () => {
@@ -122,6 +145,13 @@ export default function ChatWidget() {
     );
     setBusy(false);
   }
+
+  // A prompt from an `open-chat` event is asked once the chat is free, then cleared.
+  useEffect(() => {
+    if (!pending || busy) return;
+    setPending(null);
+    void ask(pending);
+  }, [pending, busy]);
 
   function askById(id: string) {
     const qna = QNA.find((q) => q.id === id);

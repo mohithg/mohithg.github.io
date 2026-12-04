@@ -12,7 +12,7 @@
     "astro": "astro",
     "terminal": "esbuild server/cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/cli.mjs --log-level=warning && node dist-server/cli.mjs",
     "terminal:build": "esbuild server/cli.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/cli.mjs",
-    "test": "esbuild tests/terminal.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/terminal.test.mjs --log-level=warning && node --test dist-server/terminal.test.mjs tests/worker.test.mjs tests/card.test.mjs tests/publish-due.test.mjs",
+    "test": "esbuild tests/terminal.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/terminal.test.mjs --log-level=warning && esbuild tests/ai-native.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/ai-native.test.mjs --log-level=warning && esbuild tests/chat.test.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-server/chat.test.mjs --log-level=warning && node --test dist-server/terminal.test.mjs dist-server/ai-native.test.mjs dist-server/chat.test.mjs tests/worker.test.mjs tests/card.test.mjs tests/level-badge.test.mjs tests/publish-due.test.mjs",
     "reading-times": "node scripts/build-reading-times.mjs"
   },
   "dependencies": {
@@ -32,6 +32,7 @@
     "astro": "^5.5.5",
     "lucide-react": "^0.475.0",
     "motion": "^12.38.0",
+    "pixi.js": "^8.23.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "satori": "^0.12.2",

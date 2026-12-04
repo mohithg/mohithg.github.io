@@ -17,6 +17,7 @@ type Cmd = {
 function buildCommands(): Cmd[] {
   return [
     { id: 'home', label: 'Home', group: 'pages', icon: Home, href: '/' },
+    { id: 'ai-native', label: 'AI-native · the six levels', hint: 'take the 3-minute check', group: 'pages', icon: Sparkles, href: '/ai-native' },
     { id: 'about', label: 'About', group: 'pages', icon: User, href: '/about' },
     { id: 'uses', label: 'Uses · tools, hardware, stack', group: 'pages', icon: Wrench, href: '/uses' },
     { id: 'now', label: 'Now · what I\'m working on', group: 'pages', icon: Hourglass, href: '/now' },
@@ -67,7 +68,6 @@ function buildCommands(): Cmd[] {
     },
     { id: 'mail', label: 'Email Mohith', group: 'actions', icon: Mail, href: 'mailto:mohithgm@gmail.com', external: true },
     { id: 'resume', label: 'Open LinkedIn (résumé)', group: 'actions', icon: FileText, href: 'https://www.linkedin.com/in/mohithg', external: true },
-    { id: 'src', label: 'View site source', group: 'actions', icon: Code2, href: 'https://github.com/mohithg/mohithg.github.io', external: true },
 
     { id: 'gh', label: 'GitHub', group: 'social', icon: BookOpen, href: 'https://github.com/mohithg', external: true },
     { id: 'li', label: 'LinkedIn', group: 'social', icon: Linkedin, href: 'https://www.linkedin.com/in/mohithg', external: true },

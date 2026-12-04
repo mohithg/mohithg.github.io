@@ -1,0 +1,31 @@
+---
+// The poster, with the live canvas layered over it once the island is visible.
+import type { DimensionId } from '../../lib/ai-native/model';
+import LevelPoster from './LevelPoster.astro';
+import LevelSystem from './LevelSystem.tsx';
+import { frameSize, levelLabel, type LevelVariant } from './level-layout';
+
+interface Props {
+  progress: number;
+  variant?: LevelVariant;
+  dims?: Record<DimensionId, number> | null;
+  loop?: boolean;
+  renderer?: 'webgpu' | 'webgl';
+  class?: string;
+}
+
+const { progress, variant = 'hero', dims = null, loop = false, renderer, class: className } = Astro.props;
+const { width, height } = frameSize(variant);
+---
+
+<div
+  class:list={['level-system', className]}
+  data-level-root
+  data-variant={variant}
+  role="img"
+  aria-label={levelLabel(progress)}
+  style={`position:relative;width:100%;aspect-ratio:${width}/${height}`}
+>
+  <LevelPoster progress={progress} variant={variant} dims={dims} />
+  <LevelSystem client:visible progress={progress} variant={variant} dims={dims} loop={loop} renderer={renderer} poster={false} />
+</div>

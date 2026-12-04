@@ -1,0 +1,18 @@
+---
+// A static SVG of the level system at one level. It is the first paint, the
+// reduced-motion view and the fallback without a GPU, drawn from the same
+// layout maths as the live scene so the canvas lines up when it fades in.
+import type { DimensionId } from '../../lib/ai-native/model';
+import { posterSvg, type LevelVariant } from './level-layout';
+
+interface Props {
+  progress: number;
+  variant?: LevelVariant;
+  dims?: Record<DimensionId, number> | null;
+}
+
+const { progress, variant = 'hero', dims = null } = Astro.props;
+const svg = posterSvg({ progress, variant, dims });
+---
+
+<Fragment set:html={svg} />

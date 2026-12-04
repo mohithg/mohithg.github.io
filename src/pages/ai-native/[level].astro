@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import SharedResult from '../../components/ai-native/SharedResult.tsx';
+import { liveMoveLinks } from '../../lib/ai-native/live';
+import { LEVELS } from '../../lib/ai-native/model';
+
+export function getStaticPaths() {
+  return LEVELS.map((l) => ({ params: { level: `l${l.id}` }, props: { n: l.id } }));
+}
+
+const { n } = Astro.props;
+const level = LEVELS[n];
+const next = n < 5 ? LEVELS[n + 1] : null;
+---
+
+<Base
+  title={`L${n} · ${level.name}: How AI-native is your team?`}
+  description={level.line}
+  image={`/og/ai-native-l${n}.png`}
+>
+  <section class="relative isolate overflow-hidden pt-28 pb-24 sm:pt-36 sm:pb-32">
+    <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-25 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_65%)]"></div>
+
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="max-w-3xl">
+        <div data-static-level>
+        <p class="font-mono text-xs uppercase tracking-[0.3em] text-mint">/ ai-native · level {n}</p>
+        <h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+          <span class="text-mint">L{n}</span><span class="text-paper-dim"> · </span>{level.name}
+        </h1>
+        <p class="mt-4 text-base text-paper text-pretty sm:text-lg">{level.line}</p>
+
+        <p class="mt-8 font-mono text-xs uppercase tracking-[0.3em] text-mint">You are here if</p>
+        <p class="mt-2 text-base text-paper-dim text-pretty sm:text-lg">{level.hereIf}</p>
+
+        {
+          next && level.wall && (
+            <>
+              <p class="mt-8 font-mono text-xs uppercase tracking-[0.3em] text-mint">The wall to L{next.id}</p>
+              <p class="mt-2 text-base text-paper-dim text-pretty sm:text-lg">
+                {level.wall.charAt(0).toUpperCase() + level.wall.slice(1)}.
+              </p>
+            </>
+          )
+        }
+        </div>
+
+        <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <a
+            href="/ai-native/check"
+            class="rounded-full bg-mint px-5 py-2.5 font-mono text-sm font-medium text-ink transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint"
+          >
+            Take the check
+          </a>
+          <a href="/ai-native" class="font-mono text-sm text-paper-dim underline-offset-4 hover:text-paper hover:underline">
+            See all six levels
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-14">
+        <SharedResult client:load level={n} links={liveMoveLinks()} />
+      </div>
+    </div>
+  </section>
+</Base>

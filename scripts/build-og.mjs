@@ -2,10 +2,12 @@
 // Each card shares the same skeleton (mg mark, eyebrow, title, sub, footer)
 // but uses an accent color and per-page copy. Run automatically before
 // every astro build via the npm `build` script.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { hexPath, hexPoints } from '../src/lib/ai-native/fingerprint.mjs';
+import { levelHeadline } from '../src/lib/ai-native/og-lines.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -17,15 +19,31 @@ const ACCENTS = {
   paper:  { glow: '#7C5CFF', text: '#F5F5F0' },
 };
 
+const LEVELS = JSON.parse(await readFile(resolve(root, 'src/lib/ai-native/levels.json'), 'utf8'));
+
+const LEVEL_ACCENT = ['paper', 'violet', 'violet', 'mint', 'mint', 'mint'];
+const LEVEL_CARDS = LEVELS.map((lv) => ({
+  out: `og/ai-native-l${lv.id}.png`,
+  accent: LEVEL_ACCENT[lv.id],
+  eyebrow: `/  AI-NATIVE  /  LEVEL ${lv.id}`,
+  headline: levelHeadline(lv),
+  headlineColor: { 0: '#F5F5F0', 1: '#9B9B9B', 2: '#9B9B9B', 3: '#9B9B9B' },
+  fontSize: 60,
+  lineYs: [290, 360, 430, 500],
+  sub: 'How AI-native is your team? Take the check.',
+  decoration: 'hex',
+  hexLevel: lv.id,
+}));
+
 const PAGES = [
   // Home / default share card
   {
     out: 'og/default.png',
     accent: 'paper',
     eyebrow: 'PRODUCT  ENGINEER  ·  AI  ·  11Y',
-    headline: ['I ship any product', 'with AI in every layer.', 'infra. DAGs. APIs. UI.'],
+    headline: ['I ship any product', 'with AI in every layer.', 'infra. agents. APIs. UI.'],
     headlineColor: { 0: '#F5F5F0', 1: '#9B9B9B', 2: '#A088FF' },
-    sub: 'First engineer · PortfolioPilot.com',
+    sub: 'I turn engineering teams into AI-native ones',
     decoration: 'dag',
   },
 
@@ -160,7 +178,44 @@ const PAGES = [
     headlineColor: { 0: '#F5F5F0', 1: '#A088FF', 2: '#9B9B9B' },
     sub: 'Serving, deployment, MCP, GPU economics. Plumbing that decides if you scale.',
   },
+
+  // AI-native pitch
+  {
+    out: 'og/ai-native.png',
+    accent: 'mint',
+    eyebrow: '/  AI-NATIVE  ENGINEERING',
+    headline: ['I turn engineering', 'teams into', 'AI-native ones.'],
+    headlineColor: { 0: '#F5F5F0', 1: '#9B9B9B', 2: '#00E5A0' },
+    sub: 'How AI-native is your team? Take the check.',
+    decoration: 'hex',
+    hexLevel: 4,
+  },
+  ...LEVEL_CARDS,
 ];
+
+function hexDecoration(n) {
+  const R = 130;
+  const ring = (k) => hexPath([k, k, k, k, k, k], R, 0, 0);
+  const rings = [1, 2, 3, 4, 5]
+    .map((k) => `<path d="${ring(k)}" fill="none" stroke="#F5F5F0" stroke-opacity="${k === 5 ? 0.22 : 0.1}" stroke-width="1"/>`)
+    .join('\n        ');
+  const spokes = hexPoints6(R)
+    .map(([x, y]) => `<path d="M 0 0 L ${x.toFixed(2)} ${y.toFixed(2)}" stroke="#F5F5F0" stroke-opacity="0.1"/>`)
+    .join('\n        ');
+  const vals = [n, n, n, n, n, n];
+  const shape = n > 0
+    ? `<path d="${hexPath(vals, R, 0, 0)}" fill="url(#edge)" fill-opacity="0.25" stroke="url(#edge)" stroke-width="2" stroke-linejoin="round"/>`
+    : `<circle r="5" fill="#00E5A0"/>`;
+  return `<g transform="translate(950,300)" opacity="0.9">
+        ${rings}
+        ${spokes}
+        ${shape}
+      </g>`;
+}
+
+function hexPoints6(R) {
+  return hexPoints([5, 5, 5, 5, 5, 5], R, 0, 0);
+}
 
 function svgFor(page) {
   const { glow } = ACCENTS[page.accent];
@@ -179,7 +234,16 @@ function svgFor(page) {
         <path d="M 84 96 L 156 64" stroke="url(#edge)" stroke-width="1.5"/>
         <path d="M 168 60 L 234 60" stroke="url(#edge)" stroke-width="1.5"/>
       </g>`
-    : '';
+    : page.decoration === 'hex'
+      ? hexDecoration(page.hexLevel)
+      : '';
+
+  const fontSize = page.fontSize ?? 76;
+  const lineYs = page.lineYs ?? [318, 408, 498];
+  const spacing = fontSize === 76 ? -2.5 : -2;
+  const headlineText = headline
+    .map((line, i) => `<text x="80" y="${lineYs[i]}" font-family="ui-sans-serif, sans-serif" font-size="${fontSize}" font-weight="700" fill="${colors[i]}" letter-spacing="${spacing}">${escapeXml(line)}</text>`)
+    .join('\n  ');
 
   return `
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
@@ -223,10 +287,8 @@ function svgFor(page) {
   <!-- Eyebrow -->
   <text x="80" y="220" font-family="ui-monospace, monospace" font-size="18" letter-spacing="6" fill="#9B9B9B">${escapeXml(page.eyebrow)}</text>
 
-  <!-- Headline (3 lines) -->
-  <text x="80" y="318" font-family="ui-sans-serif, sans-serif" font-size="76" font-weight="700" fill="${colors[0]}" letter-spacing="-2.5">${escapeXml(headline[0])}</text>
-  <text x="80" y="408" font-family="ui-sans-serif, sans-serif" font-size="76" font-weight="700" fill="${colors[1]}" letter-spacing="-2.5">${escapeXml(headline[1])}</text>
-  <text x="80" y="498" font-family="ui-sans-serif, sans-serif" font-size="76" font-weight="700" fill="${colors[2]}" letter-spacing="-2.5">${escapeXml(headline[2])}</text>
+  <!-- Headline -->
+  ${headlineText}
 
   <!-- Bottom strip -->
   <line x1="80" y1="555" x2="1120" y2="555" stroke="#FFFFFF" stroke-opacity="0.08"/>

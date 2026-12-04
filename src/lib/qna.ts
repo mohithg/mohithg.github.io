@@ -16,8 +16,8 @@ export const SUGGESTED_QUESTIONS = [
   'Tell me about the IntuitionAI acquisition.',
   'What\'s your strongest stack: frontend, backend, or AI?',
   'Why should I hire you as a founding engineer?',
-  'What\'s the Dan Abramov tweet story?',
-  'How do you think about AI evals?',
+  'Can you make our engineering AI-native?',
+  'How do we get from L2 to L3?',
 ] as const;
 
 export const QNA: readonly QnA[] = [
@@ -41,9 +41,9 @@ export const QNA: readonly QnA[] = [
       'How do you keep AI financial advice correct?',
       'Eval / guardrail philosophy',
     ],
-    keywords: ['eval', 'evals', 'evaluation', 'guardrail', 'guardrails', 'safe', 'safety', 'correct', 'correctness', 'coherence', 'rubric', 'hallucination', 'hallucinations'],
+    keywords: ['eval', 'evals', 'evaluation', 'guardrail', 'guardrails', 'safe', 'safety', 'correct', 'correctness', 'coherence', 'rubric', 'hallucination', 'hallucinations', 'tests', 'testing'],
     answer:
-      'The honest answer is that "evals" are *one* of the things that keep PortfolioPilot\'s advice correct, not the whole story. The bigger discipline is **end-to-end coherence**: every layer of the chain (macro signals → multi-model output → personalized recommendation → AI translation) annotates the *why*, so the chain stays consistent about the same portfolio at the same moment. On top of that, yes, there\'s a serious test bench: continuous evals on every PR, deep evals on every prompt or model change with an LLM judge plus human spot-checks, and shadow evals against anonymized production traffic. But evals are the visible part. Coherence is the invisible part, and it\'s what actually ships.',
+      'The honest answer is that "evals" are *one* of the things that keep PortfolioPilot\'s advice correct, not the whole story. The bigger discipline is **end-to-end coherence**: every layer of the chain (macro signals → multi-model output → personalized recommendation → AI translation) annotates the *why*, so the chain stays consistent about the same portfolio at the same moment. On top of that, yes, there\'s a serious test bench, and it runs long before anything reaches a user. But evals are the visible part. Coherence is the invisible part, and it\'s what actually ships.',
     citations: [{ label: 'See: PortfolioPilot: a hard problem, solved', href: '/work/portfoliopilot' }],
   },
   {
@@ -114,10 +114,13 @@ export const QNA: readonly QnA[] = [
       'LLM experience',
       'agent experience',
     ],
-    keywords: ['ai', 'llm', 'gpt', 'plugin', 'plugins', 'agent', 'agents', 'rag', 'retrieval', 'chatgpt', 'openai', 'claude', 'anthropic', 'model', 'models', 'prompt', 'prompts'],
+    keywords: ['ai', 'llm', 'gpt', 'plugin', 'plugins', 'agent', 'agents', 'rag', 'retrieval', 'chatgpt', 'openai', 'claude', 'anthropic', 'model', 'models', 'native'],
     answer:
-      'At PortfolioPilot: I shipped one of the **first ChatGPT plugins** (financial Q&A over portfolio data, early 2023), the **GPTs migration**, and the **custom agent runtime** we run today (tool-calling, streaming UI, ground-truth-citing answers). The AI sits on top of a hedge-fund-grade quant engine; its job is making the engine\'s statistical output legible, not generating analysis itself. At IntuitionAI: model monitoring as a product (drift, data quality, prediction logging), productized for enterprise ML teams.',
-    citations: [{ label: 'PortfolioPilot case study', href: '/work/portfoliopilot' }],
+      'At PortfolioPilot: I shipped one of the **first ChatGPT plugins** (financial Q&A over portfolio data, early 2023), the **GPTs migration**, and the **custom agent runtime** we run today (tool-calling, streaming UI, ground-truth-citing answers). The AI sits on top of a hedge-fund-grade quant engine; its job is making the engine\'s statistical output legible, not generating analysis itself. At IntuitionAI: model monitoring as a product (drift, data quality, prediction logging), productized for enterprise ML teams. Separately, I build the way engineering teams work with agents, from chat on the side to gated agents and a fleet.',
+    citations: [
+      { label: 'PortfolioPilot case study', href: '/work/portfoliopilot' },
+      { label: 'AI-native engineering', href: '/ai-native' },
+    ],
   },
   {
     id: 'react',
@@ -164,8 +167,9 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['hire', 'hiring', 'founding', 'fit', 'good', 'available', 'open', 'looking', 'recruit', 'job', 'position', 'opportunity'],
     answer:
-      'Three signals worth weighting: **(1)** I\'ve done it before: founding engineer at IntuitionAI through acquisition; first engineer at PortfolioPilot for five years and counting, where I built a hedge-fund-grade quant engine ground-up plus the AI surface on top. **(2)** I build the *substance*, not just the demo. The AI products I ship sit on real systems I\'ve architected, not LLM wrappers around someone else\'s engine. **(3)** I span the entire stack with judgment, which is what early-stage teams actually need. I\'m open to **founding-engineer or first-AI-engineer roles at AI-forward seed-to-Series-A teams**.',
+      'The short version: I turn engineering teams into AI-native ones, where agents carry whole tickets and gates outside the model hold the quality line. Beyond that, three signals worth weighting: **(1)** I\'ve been the early engineer before: founding engineer at IntuitionAI through acquisition; first engineer at PortfolioPilot for five years and counting, where I built a hedge-fund-grade quant engine ground-up plus the AI surface on top. **(2)** I build the *substance*, not just the demo. The AI products I ship sit on real systems I\'ve architected, not LLM wrappers around someone else\'s engine. **(3)** I span the entire stack with judgment, which is what early-stage teams actually need. I\'m looking for **full-time roles first**: founding engineer, first AI engineer, head of AI or platform engineering, or a staff-plus role owning developer productivity. I take a few advisory engagements on the side.',
     citations: [
+      { label: 'AI-native engineering', href: '/ai-native' },
       { label: 'Reach out', href: 'mailto:mohithgm@gmail.com' },
       { label: 'About', href: '/about' },
     ],
@@ -215,8 +219,11 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['contact', 'reach', 'email', 'message', 'touch', 'linkedin', 'dm', 'phone', 'call'],
     answer:
-      'Email is fastest: **mohithgm@gmail.com**. Or DM on [LinkedIn](https://www.linkedin.com/in/mohithg) or [GitHub](https://github.com/mohithg).',
-    citations: [{ label: 'Email me', href: 'mailto:mohithgm@gmail.com' }],
+      'Email is fastest: **mohithgm@gmail.com**. Or DM on [LinkedIn](https://www.linkedin.com/in/mohithg) or [GitHub](https://github.com/mohithg). If it is about your team\'s engineering, take the [AI-native check](/ai-native/check) first and send me the level you get.',
+    citations: [
+      { label: 'Email me', href: 'mailto:mohithgm@gmail.com' },
+      { label: 'Take the check', href: '/ai-native/check' },
+    ],
   },
   {
     id: 'compensation',
@@ -230,6 +237,198 @@ export const QNA: readonly QnA[] = [
     answer:
       'Best to discuss directly. I\'m open to a range that reflects 11 years of experience as a founding-engineer-caliber Product Engineer with strong AI specialization. Generally biased toward **founding-engineer offers with meaningful equity** at AI-forward seed/Series A teams over higher-cash-but-no-equity roles.',
     citations: [{ label: 'Talk to me', href: 'mailto:mohithgm@gmail.com' }],
+  },
+  {
+    id: 'ai-native-what',
+    questions: [
+      'What does AI-native engineering mean?',
+      'What is an AI-native engineering team?',
+      'What do you mean by AI-native?',
+    ],
+    keywords: ['native', 'ai-native', 'engineering', 'mean', 'means', 'meaning', 'definition', 'define'],
+    answer:
+      'AI-native does not mean everyone has a chat window. It means **agents carry whole tickets**, **gates outside the model hold the quality line**, and **people set the rules and handle the exceptions**. I split it into six levels, from autocomplete to agents running work beyond code, and between each pair there is a wall: a piece of engineering work the next level needs. I built this way at my current company, as its first engineer, and I want to build it again on your team.',
+    citations: [
+      { label: 'AI-native engineering', href: '/ai-native' },
+      { label: 'Take the check', href: '/ai-native/check' },
+    ],
+  },
+  {
+    id: 'ai-native-levels',
+    questions: [
+      'What are the six levels of AI-native engineering?',
+      'What are the levels?',
+      'Walk me through the AI-native ladder',
+    ],
+    keywords: ['native', 'levels', 'six', 'ladder', 'stages', 'walls', 'maturity'],
+    answer:
+      'Six levels, each with a wall before the next. **L0 Autocomplete**: AI finishes the line you are typing. **L1 Chat on the side**: engineers paste code into a chat and paste answers back. **L2 Codified**: the team\'s knowledge is written down for agents. **L3 Gated**: agents carry whole tickets, and the rules that matter are enforced outside the model. **L4 Fleet**: many tickets in flight at once, safe from collisions and surviving crashes. **L5 Company OS**: agents also run work beyond code, and people set rules and handle exceptions. Most teams sit at the bottom two and assume the next model will move them. It will not. Ask me about any one wall.',
+    citations: [
+      { label: 'The six levels', href: '/ai-native' },
+      { label: 'Take the check', href: '/ai-native/check' },
+    ],
+  },
+  {
+    id: 'ai-native-l1-l2',
+    questions: [
+      'How do I get from L1 to L2?',
+      'How do we get from chat on the side to codified?',
+      'What is the wall between L1 and L2?',
+    ],
+    keywords: ['native', 'l1', 'l2', 'one', 'two', 'codified', 'codify', 'wall', 'written', 'docs', 'conventions'],
+    answer:
+      'The wall is **write it down once**. At L1 every engineer has their own habits and every session starts from zero, so the team explains the same repo again and again. Past the wall, what the team knows is written down for agents and kept current, because stale knowledge is worse than none. You are through when a new agent session knows how your repo works without being told.',
+    citations: [{ label: 'L2 Codified', href: '/ai-native#l2' }],
+  },
+  {
+    id: 'ai-native-l2-l3',
+    questions: [
+      'How do I get from L2 to L3?',
+      'How do we get from codified to gated?',
+      'What is the wall between L2 and L3?',
+    ],
+    keywords: ['native', 'l2', 'l3', 'two', 'three', 'gated', 'gates', 'gate', 'wall', 'rules', 'enforce', 'skip'],
+    answer:
+      'The wall is **take the rules out of the prompt**. A rule in a prompt is a suggestion, and the agent skips it the moment it is eager or the context is long. I have watched a cheap model sound certain about something wrong. Past the wall, the rules that matter are enforced outside the model, agents carry whole tickets, and the quality line holds without a person re-checking each step. I learned which rules matter by watching each one get skipped.',
+    citations: [{ label: 'L3 Gated', href: '/ai-native#l3' }],
+  },
+  {
+    id: 'ai-native-l3-l4',
+    questions: [
+      'How do I get from L3 to L4?',
+      'How do we get from gated to a fleet?',
+      'What is the wall between L3 and L4?',
+    ],
+    keywords: ['native', 'l3', 'l4', 'three', 'four', 'fleet', 'parallel', 'wall', 'many', 'sessions', 'crash', 'collide', 'overnight'],
+    answer:
+      'The wall is **let the work outlive the session**. Run many sessions without it and a session dies with its state, and two sessions overwrite one branch. Past the wall, many tickets are in flight at once, safe from collisions, and the work survives crashes without anyone watching. You are through when you start many tickets before lunch and nobody babysits a terminal. I found each of those failures the morning after.',
+    citations: [
+      { label: 'L4 Fleet', href: '/ai-native#l4' },
+      { label: 'Running a fleet of coding agents', href: '/writing/running-a-fleet-of-coding-agents' },
+    ],
+  },
+  {
+    id: 'ai-native-l4-l5',
+    questions: [
+      'How do I get from L4 to L5?',
+      'How do we get from a fleet to company OS?',
+      'What is the wall between L4 and L5?',
+    ],
+    keywords: ['native', 'l4', 'l5', 'four', 'five', 'company', 'os', 'wall', 'beyond'],
+    answer:
+      'The wall is **give agents the rest of the company\'s work**. Until then the code moves at agent speed and everything around it still waits for a person. The fix ships in an hour, and the customer hears about it three days later, because the reply sat in someone\'s queue. Past the wall, QA, support triage, experiments and data checks reach an agent first and are held to the same standard as code. At L5, non-engineering work arrives at agents first and at people as decisions.',
+    citations: [
+      { label: 'L5 Company OS', href: '/ai-native#l5' },
+      { label: 'Tool permissions for agents', href: '/writing/agent-tool-permissions' },
+    ],
+  },
+  {
+    id: 'ai-native-proof',
+    questions: [
+      'Have you actually done this?',
+      'Have you actually done AI-native engineering?',
+      'What is your proof?',
+    ],
+    keywords: ['native', 'actually', 'done', 'proof', 'evidence', 'prove', 'track', 'record'],
+    answer:
+      'Yes. I built it, as the first engineer at my current company, and I run it every day. I will not give you numbers. I will give you what went wrong. An agent that sat idle for a day with its work already finished. A PR that merged before QA finished. Two sessions that overwrote one branch. A handoff that reversed a deliberate decision. A cheap model that was confidently wrong. Each of those is now something the system stops. How it stops them is the part I bring to your team, so let\'s talk.',
+    citations: [
+      { label: 'What I built', href: '/ai-native' },
+      { label: 'Running a fleet of coding agents', href: '/writing/running-a-fleet-of-coding-agents' },
+    ],
+  },
+  {
+    id: 'ai-native-90-days',
+    questions: [
+      'What would you do in your first 90 days on our team?',
+      'What is your 30-60-90 plan?',
+      'How would you roll this out?',
+    ],
+    keywords: ['native', '90', 'days', 'first', 'plan', '30', '60', 'rollout', 'roadmap', 'month', 'months', 'onboarding'],
+    answer:
+      'I join as an engineer who ships product the whole time, not as a side project. **Days 1 to 30, codify**: I ship with agents from the first week, and what the team knows gets written down for agents as I go. By the end, nobody on the team explains the repo to an agent twice. **Days 31 to 60, gate**: the rules your team cares about stop being suggestions. By the end, your reviewers stop finding mistakes a machine could have caught. **Days 61 to 90, parallelise**: agents run side by side, first on my own tickets, then with a few engineers. By the end, a pilot fleet runs on your team, and its engineers come in to finished work.',
+    citations: [{ label: 'My first 90 days', href: '/ai-native' }],
+  },
+  {
+    id: 'ai-native-start',
+    questions: [
+      'We only use Copilot today. Where do we start?',
+      'Can you make our engineering AI-native?',
+      'How do I get from L0 to L1?',
+    ],
+    keywords: ['native', 'ai-native', 'start', 'starting', 'copilot', 'autocomplete', 'l0', 'l1', 'zero', 'begin', 'beginning'],
+    answer:
+      'Start smaller than you think. If you are on autocomplete or a chat window, the first job is to give the AI whole tasks, not lines, and then **record how your repo operates** so every session starts informed. Do not buy a fleet first: gates and parallel agents stand on that. The fastest way to find out where you are is the check. I am looking for full-time roles: founding engineer, first AI engineer, head of AI or platform engineering, or a staff-plus role owning developer productivity. I also take a few advisory engagements.',
+    citations: [
+      { label: 'Take the check', href: '/ai-native/check' },
+      { label: 'AI-native engineering', href: '/ai-native' },
+    ],
+  },
+  {
+    id: 'ai-native-quality',
+    questions: [
+      'Won\'t agents ship garbage?',
+      'How do you keep quality when agents produce the code?',
+      'How do you trust agent-written code?',
+    ],
+    keywords: ['native', 'garbage', 'quality', 'trust', 'slop', 'agent', 'agents', 'gates', 'review'],
+    answer:
+      'They will, if quality depends on the agent behaving. So it does not. The rules that matter are enforced outside the model, where an eager agent cannot argue its way past them, and nothing ships on an agent\'s word that it is done. Agents produce the code. They do not get the last word on it. Every gate I run is there because something got through without it.',
+    citations: [{ label: 'L3 Gated', href: '/ai-native#l3' }],
+  },
+  {
+    id: 'ai-native-cost',
+    questions: [
+      'How much do agents cost to run?',
+      'Is running coding agents expensive?',
+      'What does an agent fleet cost?',
+    ],
+    keywords: ['native', 'cost', 'costs', 'spend', 'price', 'pricing', 'expensive', 'tokens', 'bill', 'budget', 'agents', 'money'],
+    answer:
+      'I will not quote a figure: numbers date fast and send you the wrong way. How I think about it: the waste is the cost. Sessions that re-read the repo because nothing is written down, rework that a gate would have caught, loops nobody is watching. The expensive agent is not the one with the big bill. It is the one that ran all night on the wrong thing. Then I would measure cost per ticket, not per seat, and compare it with what a ticket cost before.',
+    citations: [{ label: 'Agent cost control', href: '/writing/agent-cost-control' }],
+  },
+  {
+    id: 'ai-native-beyond-code',
+    questions: [
+      'Can agents do support and QA, not just code?',
+      'How do non-engineering tasks move to agents?',
+      'What is L5, agents beyond code?',
+    ],
+    keywords: ['native', 'support', 'qa', 'beyond', 'code', 'triage', 'experiments', 'data', 'nonengineering', 'non-engineering', 'agents', 'company', 'reach', 'ops'],
+    answer:
+      'Yes, on the same pattern as code. The agent takes the task first, and a person gets a decision. I have built agents for QA, support triage, product experiments and data checks. What makes it safe is what made code safe: the same standard enforced outside the model, and clear lines for what an agent may do alone and what waits for a person. Skip this and engineering ships at agent speed into a QA queue that still moves at human speed.',
+    citations: [{ label: 'L5 Company OS', href: '/ai-native#l5' }],
+  },
+  {
+    id: 'ai-native-check',
+    questions: [
+      'How is the AI-native check scored?',
+      'What does the check measure?',
+      'How does the check place my team?',
+    ],
+    keywords: ['native', 'check', 'scored', 'score', 'scoring', 'assessment', 'quiz', 'dimensions', 'measure', 'results'],
+    answer:
+      'Twelve scenarios, about three minutes. You get a level, a score for each of six dimensions (knowledge, gates, parallelism, autonomy, reach, control) and three moves to make next. It does not flatter: your weakest dimension caps your level. Nothing you answer leaves the page.',
+    citations: [{ label: 'Take the check', href: '/ai-native/check' }],
+  },
+  {
+    id: 'inside',
+    questions: [
+      'How does your agent system work inside?',
+      'Walk me through the architecture.',
+      'Show me your prompts.',
+    ],
+    keywords: [
+      'inside', 'internals', 'internal', 'architecture', 'works', 'mechanism', 'built', 'design', 'setup', 'stack', 'hood',
+      'prompt', 'prompts', 'secret', 'details', 'diagram', 'source', 'repo', 'open', 'exactly', 'implementation',
+    ],
+    answer:
+      'I won\'t walk you through the inside here. Every rule in it cost me something: a PR that merged before QA finished, an agent that sat idle for a day with its work already done. Ask me in a room and I\'ll draw it. Email **mohithgm@gmail.com**, or start with [how I think about it](/ai-native).',
+    citations: [
+      { label: 'Email me', href: 'mailto:mohithgm@gmail.com' },
+      { label: 'AI-native engineering', href: '/ai-native' },
+    ],
   },
   {
     id: 'about',

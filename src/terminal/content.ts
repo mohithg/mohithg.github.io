@@ -20,6 +20,7 @@ import { BUILD_SURFACES } from '../lib/build';
 import { PRESS } from '../lib/press';
 import { PILLARS, type Pillar } from '../lib/writing';
 import { SUGGESTED_QUESTIONS } from '../lib/qna';
+import { LEVELS } from '../lib/ai-native/model';
 // Measured at build time by scripts/build-reading-times.mjs. Counting words in
 // the browser would mean importing 88 essay bodies to print one number each.
 import READING_TIMES from '../lib/reading-times.json';
@@ -42,6 +43,12 @@ const TERMINAL_COPY = {
     writing: 'Essays, filed by pillar.',
     hidden: 'Nothing to see here.',
     easter: 'You went looking.',
+    aiNative: 'Six levels, from autocomplete to a company run by agents.',
+  },
+  /** /ai-native.md. The level names and lines come from the level model. */
+  aiNative: {
+    intro: 'Each level is a different way of working, and between each pair is a wall of real engineering work. A better model does not move you up; doing that work does.',
+    cta: 'Where is your team? Take the 3-minute check.',
   },
   /** /.hidden/easter.md. Reachable only by someone who typed `ls -a`. */
   easter: {
@@ -357,6 +364,27 @@ function resume(): Block[] {
   return blocks;
 }
 
+function aiNative(): Block[] {
+  const blocks: Block[] = [
+    { t: 'h', level: 1, text: 'AI-native engineering' },
+    { t: 'p', text: SITE.longTagline },
+    { t: 'blank' },
+    { t: 'p', text: TERMINAL_COPY.aiNative.intro },
+    { t: 'blank' },
+    { t: 'h', level: 2, text: 'The six levels' },
+  ];
+  for (const level of LEVELS) blocks.push({ t: 'li', text: `L${level.id} ${level.name}: ${level.line}` });
+  blocks.push(
+    { t: 'blank' },
+    { t: 'rule' },
+    { t: 'blank' },
+    { t: 'p', text: TERMINAL_COPY.aiNative.cta },
+    { t: 'link', label: `${SITE.domain}/ai-native/check`, href: `${SITE.url}/ai-native/check` },
+    { t: 'link', label: 'The levels, in full', href: `${SITE.url}/ai-native` },
+  );
+  return blocks;
+}
+
 function easter(): Block[] {
   const blocks: Block[] = [
     { t: 'h', level: 1, text: 'easter.md' },
@@ -418,7 +446,7 @@ function workDir(): FsNode {
     title: 'Case studies',
     summary: `${WORK_ENTRIES.length} of them. ${TERMINAL_COPY.summary.work}`,
     href: '/#work',
-    order: 7,
+    order: 8,
     children: WORK_ENTRIES.map(workFile),
   };
 }
@@ -490,7 +518,7 @@ function writingDir(): FsNode {
     title: 'Writing',
     summary: `${POST_ENTRIES.length} essays. ${TERMINAL_COPY.summary.writing}`,
     href: '/writing',
-    order: 8,
+    order: 9,
     body: counted.length > 0 ? [{ t: 'bars', rows: counted }] : undefined,
     children: pillars,
   };
@@ -542,6 +570,16 @@ export function buildContent(today?: string): FsNode {
         order: 1,
       },
       {
+        name: 'ai-native.md',
+        kind: 'file',
+        path: '',
+        title: 'AI-native engineering',
+        summary: TERMINAL_COPY.summary.aiNative,
+        body: aiNative(),
+        href: '/ai-native',
+        order: 2,
+      },
+      {
         name: 'stack.md',
         kind: 'file',
         path: '',
@@ -549,7 +587,7 @@ export function buildContent(today?: string): FsNode {
         summary: TERMINAL_COPY.summary.stack,
         body: stack(),
         href: '/',
-        order: 2,
+        order: 3,
       },
       {
         name: 'career.md',
@@ -559,7 +597,7 @@ export function buildContent(today?: string): FsNode {
         summary: `${CAREER.length} chapters, ${years[years.length - 1]} to now.`,
         body: career(asOf),
         href: '/#career',
-        order: 3,
+        order: 4,
       },
       {
         name: 'press.md',
@@ -569,7 +607,7 @@ export function buildContent(today?: string): FsNode {
         summary: PRESS.map((p) => p.year).join(', '),
         body: press(),
         href: '/',
-        order: 4,
+        order: 5,
       },
       {
         name: 'contact.md',
@@ -579,7 +617,7 @@ export function buildContent(today?: string): FsNode {
         summary: `${SITE.email} · ${SITE.location}`,
         body: contact(),
         href: '/#contact',
-        order: 5,
+        order: 6,
       },
       {
         name: 'resume.md',
@@ -589,7 +627,7 @@ export function buildContent(today?: string): FsNode {
         summary: TERMINAL_COPY.summary.resume,
         body: resume(),
         href: '/about',
-        order: 6,
+        order: 7,
       },
       workDir(),
       writingDir(),
@@ -599,7 +637,7 @@ export function buildContent(today?: string): FsNode {
         path: '',
         title: 'Hidden',
         summary: TERMINAL_COPY.summary.hidden,
-        order: 9,
+        order: 10,
         children: [
           {
             name: 'easter.md',

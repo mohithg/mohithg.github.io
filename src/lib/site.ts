@@ -16,16 +16,17 @@ export const SITE = {
   twitterHandle: '@mohithgm',
   location: 'Bengaluru, India',
   timezone: 'Asia/Kolkata',
-  tagline: 'Product Engineer · ships any product, with AI in every layer',
-  longTagline: 'I ship any product, with AI in every layer, from DAGs to UI.',
+  tagline: 'Product Engineer · I make engineering teams AI-native',
+  longTagline: 'I turn engineering teams into AI-native ones.',
   description:
-    'Mohith G is a Product Engineer with 11+ years building products at YC-backed startups. Today he is the first engineer at PortfolioPilot (SEC-registered AI financial advisor), where he built the hedge-fund-grade quant engine ground-up and the AI surface that makes it legible. Previously founding engineer at IntuitionAI (acquired by Domino Data Lab), and shipped early at Navya, Rippling, AthenaHealth.',
+    'Mohith G is a Product Engineer with 11+ years building products at YC-backed startups. He turns engineering teams into AI-native ones, where agents carry whole tickets, the quality line holds outside the model, and people handle the exceptions. Today he is the first engineer at PortfolioPilot (SEC-registered AI financial advisor), where he built the hedge-fund-grade quant engine ground-up and the AI surface that makes it legible. Previously founding engineer at IntuitionAI (acquired by Domino Data Lab), and shipped early at Navya, Rippling, AthenaHealth.',
   ogImage: '/og/default.png',
 } as const;
 
 export const NAV = [
   { href: '/', label: 'Home' },
   { href: '/#work', label: 'Work' },
+  { href: '/ai-native', label: 'AI-native' },
   { href: '/writing', label: 'Writing' },
   { href: '/about', label: 'About' },
   { href: '/uses', label: 'Uses' },

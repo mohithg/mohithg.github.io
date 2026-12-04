@@ -3,6 +3,7 @@ import Base from './Base.astro';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { SITE } from '../lib/site';
 import { pillarById, type Pillar } from '../lib/writing';
+import { tagLevel, LEVELS } from '../lib/ai-native/model';
 
 type FM = {
   title: string;
@@ -17,9 +18,10 @@ type Props = FM & { frontmatter?: FM };
 const fm: FM = (Astro.props as Props).frontmatter ?? (Astro.props as FM);
 const { title, description, publishDate, pillar } = fm;
 const pillarMeta = pillarById(pillar);
+const lvl = tagLevel(fm.tags);
 
 const allPosts = import.meta.glob<any>('../pages/writing/*.mdx', { eager: true });
-const currentSlug = Astro.url.pathname.replace(/^\/writing\//, '').replace(/\/$/, '');
+const currentSlug = Astro.url.pathname.replace(/^\/writing\//, '').replace(/\/$/, '').replace(/\.html$/, '');
 const related = Object.entries(allPosts)
   .map(([path, mod]) => {
     const slug = path.replace(/^.*\//, '').replace(/\.mdx$/, '');
@@ -48,7 +50,7 @@ const accentBg =
     ? 'bg-pink/10'
     : 'bg-violet/10';
 
-const slug = Astro.url.pathname.replace(/^\/writing\//, '').replace(/\/$/, '');
+const slug = Astro.url.pathname.replace(/^\/writing\//, '').replace(/\/$/, '').replace(/\.html$/, '');
 const ogImage = fm.ogImage ?? `/og/writing-${pillar}.png`;
 const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
 
@@ -95,6 +97,13 @@ const articleJsonLd = {
         <p data-reveal style="--i: 3" class="mt-5 font-mono text-xs text-paper-muted">
           {formattedDate} · by Mohith G
         </p>
+        {lvl !== null && (
+          <p data-reveal style="--i: 4" class="mt-4">
+            <a href={`/ai-native#l${lvl}`} class="inline-block font-mono text-[11px] uppercase tracking-[0.2em] text-mint transition-colors hover:text-paper sm:text-xs sm:tracking-[0.3em]">
+              L{lvl} move · {LEVELS[lvl].name}
+            </a>
+          </p>
+        )}
       </div>
     </header>
 
@@ -116,6 +125,12 @@ const articleJsonLd = {
         ">
         <slot />
       </div>
+
+      {pillar === 'agents' && lvl !== null && (
+        <a href="/ai-native/check" class="mt-12 block rounded-lg border border-white/5 bg-ink-2/30 px-4 py-3 text-sm text-paper-dim transition-all hover:border-white/15 hover:bg-ink-2/60 hover:text-paper">
+          Where is your team? Take the 3-minute AI&#8209;native check →
+        </a>
+      )}
 
       <!-- Related reading -->
       {related.length > 0 && (

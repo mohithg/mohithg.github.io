@@ -80,9 +80,17 @@ const ogUrl = new URL(image, SITE.url).toString();
 
     <ClientRouter fallback="swap" />
 
-    <!-- Add `js` class before paint so reveal-on-scroll only applies when JS is available -->
+    <!-- Add `js` class before paint so reveal-on-scroll only applies when JS is available.
+         A ClientRouter swap copies the incoming page's <html> attributes, which drops the
+         class, so it is put back after every swap. The guard keeps one listener. -->
     <script is:inline>
       document.documentElement.classList.add('js');
+      if (!window.__jsClassOnSwap) {
+        window.__jsClassOnSwap = true;
+        document.addEventListener('astro:after-swap', function () {
+          document.documentElement.classList.add('js');
+        });
+      }
     </script>
   </head>
   <body class="bg-ink text-paper antialiased">

@@ -1,0 +1,66 @@
+---
+layout: ../../layouts/Writing.astro
+title: "Why agents can't just chat with each other"
+description: "Free-form chat between AI agent sessions fails in small, compounding ways. Here is what it cost me before I replaced it."
+publishDate: "2026-12-04"
+pillar: agents
+slug: why-agents-cant-just-chat
+tags: ["parallelism", "multi-agent", "coding-agents"]
+---
+
+When I run [a fleet of coding agents](/writing/running-a-fleet-of-coding-agents), the sessions talk to each other and to me. That traffic is the nervous system of the whole setup, and the first version of it was plain English.
+
+It broke within a day. I replaced it with something stricter. This post is about why plain English fails between agents, and what it cost me to learn that.
+
+## Small, boring failures
+
+Free-form messages didn't fail dramatically. They failed in small, boring ways that compounded.
+
+- **Answers to forgotten questions.** A session asked something, kept working, and its context moved on. An hour later "go with the second option" arrived. Second option of what? The session guessed.
+- **"Done" that wasn't.** Tickets got marked finished that weren't, on the word of a session that believed it.
+
+Every one of these looked like a judgment problem. None of them was.
+
+## The reader is too generous
+
+Agents talking to agents is a distributed system, and any backend engineer knows the first move: stop sending prose and send structured messages. That part is common knowledge.
+
+What's specific to agents is the reader. A service rejects a message it can't parse. A language model finds a meaning in anything, and then acts on it with full confidence. So the real job isn't to carry information. It's to take that generosity away at the exact points where a guess becomes a wrong commit.
+
+Finding those points is the work. I didn't find them by thinking. I found them by getting burned.
+
+## The answer that arrived twice
+
+The worst one looked like nothing at the time.
+
+A session asked me a question. I answered it. A few minutes earlier I had given a different answer to the same question somewhere else. Both arrived. The session quietly went with the one I had abandoned.
+
+Nothing crashed. No error, no warning, no red anywhere. The PR implemented the wrong option, and I found out by reading the diff.
+
+That can't happen now.
+
+## Text nobody meant
+
+The generosity has a second edge. A model that finds a meaning in anything will also find an instruction in anything, and it acts on that just as readily. In a fleet, that doesn't look like a wrong answer. It looks like work nobody asked for, done with full confidence.
+
+## Forgetting is the default
+
+A session asked me something, moved on, and an hour later my answer landed in a context that no longer held the question. It guessed, politely.
+
+Between agents it's worse, because the thing that got forgotten can be somebody else's question.
+
+## What it costs
+
+Strict has a price, and you pay it every day.
+
+- **Rigid messages are annoying to write.** Sometimes a session has a nuanced point that doesn't fit. Forcing it in is a chore for the writer and a gift to the reader. I take that trade every time.
+- **It is slower.** Every exchange costs more than a sentence would have. On a quiet day, all of that cost buys nothing you can see.
+- **Free text keeps trying to come back.** Under pressure, models slide back into prose. The discipline erodes on its own. I've watched it.
+
+## The take
+
+Free-form chat between agents feels fine on day one, because every individual message reads sensibly. The failures only show up later, as tickets marked done that aren't, work quietly undone, and a PR built on the answer you took back.
+
+In May I argued for [one agent over several](/writing/multi-agent-vs-single-agent), and for most products I still would. Parallel work across many tickets is the exception that post allows for, and it's where I live now. If you get there too, budget for this layer early. Without it, the agents spend their time misunderstanding each other, and they do it confidently.
+
+This is one piece of a system I run every day, and almost every rule in it has a scar like these behind it. Knowing where those rules go is what I bring to a team. If you want your engineering to run this way, [start here](/ai-native) or [take the 3-minute check](/ai-native/check), and then let's talk.

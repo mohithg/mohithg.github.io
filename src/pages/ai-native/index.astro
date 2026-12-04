@@ -1,0 +1,467 @@
+---
+import { ArrowDown, ArrowRight, ArrowUpRight, Mail, Sparkles } from 'lucide-react';
+import Base from '../../layouts/Base.astro';
+import LevelPoster from '../../components/ai-native/LevelPoster.astro';
+import LevelSystemIsland from '../../components/ai-native/LevelSystemIsland.astro';
+import ScrollLadder from '../../components/ai-native/ScrollLadder.tsx';
+import TicketJourney from '../../components/ai-native/TicketJourney.tsx';
+import '../../components/ai-native/pitch.css';
+import { liveCardLinks } from '../../lib/ai-native/live';
+import { DIMENSIONS, LEVELS } from '../../lib/ai-native/model';
+import { PROOF } from '../../lib/ai-native/proof';
+import { SITE } from '../../lib/site';
+
+const title = 'AI-native engineering';
+const description =
+  'I turn engineering teams into AI-native ones, where agents carry whole tickets, gates outside the model hold the quality line and people set the rules: the six levels, the proof, and what I would do in my first 90 days on your team.';
+
+const proofLinks = liveCardLinks(PROOF);
+const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent('AI-native engineering')}`;
+const sentence = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+
+// What changes for the team at each level, and what breaks at its wall without the next one.
+const CHANGES = [
+  'Lines get typed faster. Nothing about how the team works changes, which is why almost everyone starts here.',
+  'Individuals get faster. The gains are real, and they leave with whoever has the habit.',
+  'Every session starts informed. The team stops explaining the same repo, and what one person learned stays learned.',
+  'Agents carry whole tickets, and the quality line holds without a person re-checking every step.',
+  'Engineers stop typing code and start judging it. The work survives the night without anyone watching it.',
+  'Work that is not code moves at agent speed too. People spend their time on decisions and exceptions.',
+];
+const WITHOUT = [
+  'The engineer is still the whole loop. AI only makes the typing faster.',
+  'Every session starts from zero, and the team explains the same repo again and again.',
+  'A rule in a prompt is a suggestion. The agent skips it the moment it is eager, and one day a PR merges before QA has finished.',
+  'A session dies and takes its state with it. Run many and one sits idle for a day with its results on disk, and nobody notices.',
+  'The code moves at agent speed, and everything around it still waits for a person.',
+];
+
+const NINETY = [
+  {
+    days: 'Days 1 to 30',
+    title: 'Codify',
+    poster: 2,
+    reach: `→ L2 ${LEVELS[2].name}`,
+    body: 'I ship product work with agents from the first week, and what the team knows gets written down for agents as I go.',
+    done: 'Nobody on the team explains the repo to an agent twice.',
+  },
+  {
+    days: 'Days 31 to 60',
+    title: 'Gate',
+    poster: 3,
+    reach: `→ L3 ${LEVELS[3].name}`,
+    body: 'The rules your team cares about stop being suggestions. An agent in a hurry meets a wall, not a reminder.',
+    done: 'Your reviewers stop finding mistakes a machine could have caught.',
+  },
+  {
+    days: 'Days 61 to 90',
+    title: 'Parallelise',
+    poster: 3.5,
+    reach: '→ toward L4',
+    body: 'Agents start running side by side, first on my own tickets, then with a few engineers. Nobody babysits a terminal.',
+    done: 'A pilot fleet runs on your team, and its engineers come in to finished work.',
+  },
+];
+
+const SAMPLE = [4, 1.5, 2.5, 2, 1, 3];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `${title}: ${SITE.name}`,
+  description,
+  url: `${SITE.url}/ai-native`,
+  about: { '@type': 'Thing', name: 'AI-native engineering' },
+  mainEntity: { '@type': 'Person', name: SITE.name, url: SITE.url },
+};
+---
+
+<Base title={title} description={description} image="/og/ai-native.png" jsonLd={jsonLd}>
+  <!-- Without JavaScript: no sticky stage, a poster in every panel, and every station card listed. -->
+  <noscript>
+    <style is:inline>
+      .pt .lad-stage, .pt .tj-bar-hint, .pt .tj-hit, .pt .tj-controls, .pt .tj-stem { display: none; }
+      .pt .lad-panel-poster { display: block; }
+      .pt .lad-panel[id] { scroll-margin-top: var(--pt-header); }
+      .pt .tj-cards { gap: 0.75rem; padding-bottom: 1rem; }
+      .pt .tj-card { grid-area: auto; position: static; width: auto; opacity: 1; visibility: visible; transform: none; }
+      .pt .tj-card-row { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+      @media (min-width: 768px) {
+        .pt .lad { display: block; }
+        .pt .lad-panel[id] { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 3.5rem; align-items: center; min-height: 0; margin-bottom: 1.5rem; }
+        .pt .lad-panel-poster { grid-column: 2; grid-row: 1; margin: 0; }
+        .pt .lad-panel-body { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+        .pt .lad-wallrow, .pt .lad-end { grid-column: 1 / -1; margin: 2.5rem 0 3rem; }
+        .pt .tj-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-bottom: 1.5rem; }
+      }
+      @media (min-width: 1024px) {
+        .pt .tj-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      }
+    </style>
+  </noscript>
+  <div class="pt">
+    <!-- 1. Claim -->
+    <section class="relative isolate overflow-hidden pt-28 sm:pt-36">
+      <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-25 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]"></div>
+
+      <div class="relative mx-auto max-w-6xl px-5 sm:px-8">
+        <div class="relative lg:flex lg:min-h-[34rem] lg:items-center">
+          <div class="pt-hero-copy">
+            <p data-reveal style="--i: 0" class="pt-eyebrow">/ ai-native engineering</p>
+            <h1
+              data-reveal
+              data-reveal-blur
+              style="--i: 1"
+              class="mt-5 font-display text-[clamp(2.6rem,7.2vw,4.25rem)] font-semibold leading-[0.98] tracking-tight text-balance"
+            >
+              I turn engineering <br class="hidden lg:block" />teams into <br class="hidden lg:block" /><span
+                class="gradient-text-anim whitespace-nowrap">AI-native</span
+              > ones.
+            </h1>
+            <p data-reveal style="--i: 2" class="mt-7 max-w-[31rem] text-lg leading-relaxed text-paper-dim text-pretty">
+              AI-native does not mean everyone has a chat window. It means agents carry whole tickets, gates outside the
+              model hold the quality line, and people set the rules and handle the exceptions.
+              <strong class="font-medium text-paper">I built that at my current company, as its first engineer.</strong>
+              I want to build it again, on your team.
+            </p>
+            <div data-reveal style="--i: 3" class="mt-9 flex flex-col items-stretch gap-3 whitespace-nowrap sm:flex-row sm:items-center">
+              <a href="/ai-native/check" class="pt-btn pt-btn-mint group">
+                Take the check
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </a>
+              <a href="#levels" class="pt-btn pt-btn-ghost group">
+                See the six levels
+                <ArrowDown className="h-4 w-4 text-violet-soft transition-transform group-hover:translate-y-0.5" />
+              </a>
+              <a href={mailto} class="px-3 py-3 text-center font-mono text-sm text-paper-dim transition-colors hover:text-paper">
+                or email me
+              </a>
+            </div>
+          </div>
+
+          <div class="pt-hero-visual">
+            <LevelSystemIsland progress={5} variant="hero" />
+            <p class="pt-legend" aria-hidden="true">
+              <span><i style="--c: var(--color-violet-soft)"></i>knowledge</span>
+              <span><i data-ring style="--c: var(--color-pink)"></i>gates</span>
+              <span><i style="--c: var(--color-mint)"></i>agents</span>
+              <span><i data-ring style="--c: var(--color-mint)"></i>work beyond code</span>
+            </p>
+          </div>
+        </div>
+
+        <nav class="pt-toc mt-12 lg:mt-6" aria-label="The six levels">
+          {
+            LEVELS.map((l) => (
+              <a href={`#l${l.id}`}>
+                <b>L{l.id}</b>
+                <span>{l.name}</span>
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </section>
+
+    <!-- 2. The ladder -->
+    <section id="levels" class="relative pt-24 sm:pt-32">
+      <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <header class="max-w-3xl">
+          <p class="pt-eyebrow">/ the levels</p>
+          <h2 class="pt-h2">Six levels. Between them, walls.</h2>
+          <p class="pt-lede">
+            Most teams sit at L0 or L1 and think the next model will move them. It won't. Each wall is a piece of
+            engineering work, and until it is done the level above does not hold. Here is what changes at each level,
+            and what breaks at each wall.
+          </p>
+        </header>
+
+        <div class="mt-14 md:mt-6">
+          <ScrollLadder client:visible>
+            {
+              LEVELS.map((l) => (
+                <article id={`l${l.id}`} class="lad-panel" data-ladder-panel>
+                  <div class="lad-panel-poster" aria-hidden="true">
+                    <img src={`/ai-native/poster-l${l.id}.svg`} width="1200" height="720" loading="lazy" decoding="async" alt="" />
+                  </div>
+                  <div class="lad-panel-body">
+                    <p class="lad-kicker">Level {l.id} of 5</p>
+                    <h3 class="lad-title">
+                      <span>L{l.id}</span>
+                      {l.name}
+                    </h3>
+                    <p class="lad-line">{l.line}</p>
+                    <dl class="lad-facts">
+                      <div>
+                        <dt>You are here if</dt>
+                        <dd>{l.hereIf}</dd>
+                      </div>
+                      <div>
+                        <dt>What changes</dt>
+                        <dd>{CHANGES[l.id]}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  {l.wall ? (
+                    <div class="lad-wallrow">
+                      <span>
+                        wall · L{l.id} → L{l.id + 1}
+                      </span>
+                      <strong>{sentence(l.wall)}</strong>
+                      <p>Without it: {WITHOUT[l.id].charAt(0).toLowerCase() + WITHOUT[l.id].slice(1)}</p>
+                    </div>
+                  ) : (
+                    <div class="lad-end">
+                      <p>No wall after this one. The work becomes holding the line while the models and the company change.</p>
+                      <p class="lad-end-links">
+                        <a href="/ai-native/check">Find your level in three minutes →</a>
+                        <a href="#ticket">Watch one ticket go through the gates ↓</a>
+                      </p>
+                    </div>
+                  )}
+                </article>
+              ))
+            }
+          </ScrollLadder>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. One ticket through the gates -->
+    <section id="ticket" class="relative pt-24 sm:pt-32">
+      <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <header class="max-w-3xl">
+          <p data-reveal class="pt-eyebrow">/ one ticket</p>
+          <h2 data-reveal style="--i: 1" class="pt-h2">Follow one ticket through the gates.</h2>
+          <p data-reveal style="--i: 2" class="pt-lede">
+            This is L3 in motion. The work meets several gates outside the model, and each one was born from a failure.
+            Each card shows what it cost me to need one. What each one checks is the part I bring.
+          </p>
+        </header>
+        <div class="mt-10">
+          <TicketJourney client:visible />
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Proof -->
+    <section id="proof" class="relative pt-24 sm:pt-32">
+      <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <header class="max-w-3xl">
+          <p data-reveal class="pt-eyebrow">/ proof</p>
+          <h2 data-reveal style="--i: 1" class="pt-h2">What I built, and what it stopped.</h2>
+          <p data-reveal style="--i: 2" class="pt-lede">
+            I built all of this, and I run it every day. No numbers here, on purpose: counts date fast and anchor you in
+            the wrong place. Each piece below is named for the failure it prevents. How each one is built, and the
+            failures that shaped it, is the part I bring to a team.
+          </p>
+        </header>
+
+        <ul class="pf mt-10">
+          {
+            PROOF.map((p, i) => (
+              <li class="pf-item">
+                <svg class="pf-glyph" viewBox="0 0 52 52" aria-hidden="true" fill="none">
+                  {i === 0 && (
+                    <g>
+                      <path d="M26 8 42 17v18L26 44 10 35V17Zm0 0v36M10 17l32 18M42 17 10 35" stroke="#7C5CFF" stroke-opacity=".55" />
+                      {[[26, 8], [42, 17], [42, 35], [26, 44], [10, 35], [10, 17]].map(([x, y]) => (
+                        <circle cx={x} cy={y} r="2.2" fill="#D9D0FF" />
+                      ))}
+                      <circle cx="26" cy="26" r="9" fill="#00E5A0" fill-opacity=".16" />
+                      <circle cx="26" cy="26" r="3.2" fill="#00E5A0" />
+                    </g>
+                  )}
+                  {i === 1 && (
+                    <g>
+                      <path d="M4 26h14M34 26h14" stroke="#7C5CFF" stroke-opacity=".6" />
+                      <circle cx="26" cy="26" r="15" fill="#FF5C8A" fill-opacity=".1" />
+                      <circle cx="26" cy="26" r="8" stroke="#FF5C8A" stroke-width="1.8" />
+                      <circle cx="26" cy="26" r="2.4" fill="#F5F5F0" />
+                      <circle cx="9" cy="26" r="2.4" fill="#00E5A0" />
+                    </g>
+                  )}
+                  {i === 2 && (
+                    <g>
+                      <circle cx="15" cy="30" r="12" fill="#7C5CFF" fill-opacity=".14" />
+                      <circle cx="15" cy="30" r="3" fill="#D9D0FF" />
+                      <circle cx="37" cy="20" r="9" stroke="#FF5C8A" stroke-width="1.4" stroke-dasharray="2.5 3.5" />
+                      <circle cx="37" cy="20" r="3" fill="#F5F5F0" />
+                      <path d="M19 28 32 22" stroke="#FF5C8A" stroke-opacity=".7" />
+                    </g>
+                  )}
+                  {i === 3 && (
+                    <g>
+                      <circle cx="26" cy="26" r="17" fill="#00E5A0" fill-opacity=".1" />
+                      <circle cx="26" cy="26" r="11" stroke="#00E5A0" stroke-width="1.6" />
+                      <path d="m20.5 26.5 4 4 7.5-8.5" stroke="#F5F5F0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                    </g>
+                  )}
+                  {i === 4 && (
+                    <g>
+                      <path d="M6 14h40M6 26h40M6 38h40" stroke="#7C5CFF" stroke-opacity=".5" />
+                      {[[32, 14], [18, 26], [39, 38]].map(([x, y]) => (
+                        <>
+                          <circle cx={x} cy={y} r="7" fill="#00E5A0" fill-opacity=".16" />
+                          <circle cx={x} cy={y} r="2.6" fill="#00E5A0" />
+                        </>
+                      ))}
+                      {[14, 26, 38].map((y) => (
+                        <circle cx="26" cy={y} r="4.2" stroke="#FF5C8A" stroke-width="1.2" fill="#0A0A0F" />
+                      ))}
+                    </g>
+                  )}
+                  {i === 5 && (
+                    <g>
+                      <ellipse cx="26" cy="26" rx="22" ry="13" stroke="#F5F5F0" stroke-opacity=".16" />
+                      <circle cx="26" cy="26" r="9" fill="#00E5A0" fill-opacity=".18" />
+                      <circle cx="26" cy="26" r="3" fill="#00E5A0" />
+                      <circle cx="5" cy="23" r="3" fill="#00E5A0" />
+                      <circle cx="47" cy="29" r="3" fill="#7C5CFF" />
+                      <circle cx="16" cy="37.5" r="3" fill="#FF5C8A" />
+                      <circle cx="36" cy="14.5" r="3" fill="#FF5C8A" />
+                    </g>
+                  )}
+                </svg>
+                <h3 class="pf-title">{p.title}</h3>
+                <p class="pf-claim">{p.claim}</p>
+                <p class="pf-prevents">
+                  <span>Prevents</span>
+                  {p.prevents}
+                </p>
+                {proofLinks[i] && (
+                  <p class="pf-foot">
+                    <a href={proofLinks[i]}>
+                      Read the story behind it
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </p>
+                )}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. First 90 days -->
+    <section id="first-90-days" class="relative pt-24 sm:pt-32">
+      <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <header class="max-w-3xl">
+          <p data-reveal class="pt-eyebrow">/ if you hire me</p>
+          <h2 data-reveal style="--i: 1" class="pt-h2">My first 90 days on your team.</h2>
+          <p data-reveal style="--i: 2" class="pt-lede">
+            From chat on the side to gated agents, then a first fleet. In this order, because each step stands on
+            the one before it. I do it as an engineer on the team who ships product the whole time, not as a project on
+            the side.
+          </p>
+        </header>
+
+        <ol class="nd mt-12">
+          {
+            NINETY.map((s) => (
+              <li class="nd-step">
+                <div class="nd-poster" aria-hidden="true">
+                  <span class="nd-reach">{s.reach}</span>
+                  <LevelPoster progress={s.poster} variant="strip" />
+                </div>
+                <p class="nd-days">{s.days}</p>
+                <h3 class="nd-title">{s.title}</h3>
+                <p class="nd-body">{s.body}</p>
+                <p class="nd-done">
+                  <span>By the end</span>
+                  {s.done}
+                </p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <!-- 6. Take the check -->
+    <section id="check" class="relative pt-24 sm:pt-32">
+      <div class="mx-auto max-w-6xl px-5 sm:px-8">
+        <div class="tc">
+          <div>
+            <p class="pt-eyebrow">/ where is your team?</p>
+            <h2 class="pt-h2">Take the check.</h2>
+            <p class="pt-lede">
+              Twelve scenarios, about three minutes. You get a level, a score for each of six dimensions, and three moves
+              to make next. It does not flatter: your weakest dimension caps you. Nothing you answer leaves the page.
+            </p>
+            <div class="mt-8">
+              <a href="/ai-native/check" class="pt-btn pt-btn-mint group">
+                Start the check
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </a>
+            </div>
+          </div>
+
+          <div class="tc-term" aria-hidden="true">
+            <div class="tc-term-bar">
+              <span>ai-native check</span>
+              <span>sample result</span>
+            </div>
+            <div class="tc-term-body">
+              <p>
+                <em>$</em> you are at <b>L2 · Codified</b>
+              </p>
+              {
+                DIMENSIONS.map((d, i) => (
+                  <p class="tc-row" data-cap={i === 1 ? '' : undefined}>
+                    <span>{d.id}</span>
+                    <i style={`--v: ${SAMPLE[i] / 5}`} />
+                  </p>
+                ))
+              }
+              <p class="mt-1 text-pink">gates caps you. You can't run a fleet without gates.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Contact -->
+    <section id="contact" class="relative isolate mt-24 overflow-hidden border-t border-white/5 py-28 sm:mt-32 sm:py-36">
+      <div class="pointer-events-none absolute inset-0 -z-10 opacity-60">
+        <div class="mesh-bg absolute -inset-40 [animation:var(--animate-mesh)]"></div>
+      </div>
+      <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-20 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]"></div>
+
+      <div class="mx-auto max-w-4xl px-5 text-center sm:px-8">
+        <p data-reveal class="pt-eyebrow">/ talk to me</p>
+        <h2 data-reveal data-reveal-blur style="--i: 1" class="mt-4 font-display text-5xl font-semibold tracking-tight text-balance sm:text-6xl lg:text-7xl">
+          Want this <span class="gradient-text-anim">on your team</span>?
+        </h2>
+        <p data-reveal style="--i: 2" class="mx-auto mt-8 max-w-2xl text-lg text-paper-dim text-pretty">
+          I'm looking for a full-time role making engineering AI-native: founding engineer, first AI engineer, head of AI
+          or platform engineering, or staff+ owning developer productivity.
+        </p>
+        <p data-reveal style="--i: 2" class="mx-auto mt-3 max-w-2xl text-sm text-paper-dim">
+          I also take a few advisory engagements.
+        </p>
+
+        <div data-reveal style="--i: 3" class="mt-11 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          <a
+            href={mailto}
+            data-magnetic="0.2"
+            class="group inline-flex items-center justify-center gap-2 rounded-full bg-paper px-6 py-3.5 font-medium text-ink"
+          >
+            <Mail className="h-4 w-4" />
+            {SITE.email}
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          </a>
+          <button
+            type="button"
+            data-chat-trigger
+            class="group inline-flex items-center justify-center gap-2 rounded-full border border-white/10 bg-ink-2/60 px-6 py-3.5 font-medium text-paper backdrop-blur-md transition-colors hover:border-violet/40 hover:bg-ink-3/60"
+          >
+            <Sparkles className="h-4 w-4 text-violet-soft" />
+            Ask my career chat
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>

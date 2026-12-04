@@ -1,0 +1,44 @@
+[
+  {
+    "id": 0,
+    "name": "Autocomplete",
+    "line": "AI finishes the line you are typing.",
+    "hereIf": "AI lives in the editor; nobody hands it a task.",
+    "wall": "give the AI a whole task, not a line"
+  },
+  {
+    "id": 1,
+    "name": "Chat on the side",
+    "line": "Engineers paste code into a chat and paste answers back.",
+    "hereIf": "Each engineer has their own habits; nothing is shared.",
+    "wall": "write it down once"
+  },
+  {
+    "id": 2,
+    "name": "Codified",
+    "line": "The team's knowledge is written down for agents, once, and kept current.",
+    "hereIf": "A new agent session knows how this repo works without being told.",
+    "wall": "take the rules out of the prompt"
+  },
+  {
+    "id": 3,
+    "name": "Gated",
+    "line": "Agents carry whole tickets, and gates outside the model hold the quality line.",
+    "hereIf": "An agent in a hurry cannot skip the rules your team cares about.",
+    "wall": "let the work outlive the session"
+  },
+  {
+    "id": 4,
+    "name": "Fleet",
+    "line": "Many agent sessions run at once, without colliding, and they survive crashes on their own.",
+    "hereIf": "You start more tickets before lunch than you could type in a week, and review results, not keystrokes.",
+    "wall": "give agents the rest of the company's work"
+  },
+  {
+    "id": 5,
+    "name": "Company OS",
+    "line": "Agents run work beyond code: QA, support triage, experiments, data checks, release. People set rules and handle exceptions.",
+    "hereIf": "Non-engineering work arrives at agents first and at people as decisions.",
+    "wall": null
+  }
+]

@@ -23,6 +23,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # The build runs MDX expressions from posts as code; it gets no Pages or OIDC token, only read access.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:

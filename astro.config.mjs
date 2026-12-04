@@ -9,6 +9,10 @@ export default defineConfig({
   site: 'https://mohithg.com',
   output: 'static',
   trailingSlash: 'never',
+  // /work has no page of its own; the case studies are listed on the home page.
+  redirects: {
+    '/work': '/#work',
+  },
   build: {
     format: 'file',
     inlineStylesheets: 'auto',

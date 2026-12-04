@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/sections/Hero.astro';
+import AiNativeStrip from '../components/sections/AiNativeStrip.astro';
 import CareerDag from '../components/sections/CareerDag.astro';
 import TerminalTeaser from '../components/sections/TerminalTeaser.astro';
 import SelectedWork from '../components/sections/SelectedWork.astro';
@@ -45,6 +46,9 @@ const personJsonLd = {
     'AWS',
     'Eval systems',
     'Model monitoring',
+    'AI-native engineering',
+    'Coding agents',
+    'Agent orchestration',
   ],
   description: SITE.description,
 };
@@ -78,6 +82,7 @@ const homeJsonLd = {
 
 <Base jsonLd={homeJsonLd}>
   <Hero />
+  <AiNativeStrip />
   <CareerDag />
   <TerminalTeaser />
   <SelectedWork />

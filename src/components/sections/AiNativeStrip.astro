@@ -1,0 +1,59 @@
+---
+/**
+ * The home page's door to /ai-native.
+ *
+ * A teaser, not a second pitch page: the level system looping through its six
+ * states, the six level names as a scale that deep-links into the ladder, and
+ * one call to action. The canvas is a client:visible island over a build-time
+ * poster, so pixi.js stays out of the home page's first load.
+ */
+import { ArrowRight } from 'lucide-react';
+import LevelSystemIsland from '../ai-native/LevelSystemIsland.astro';
+import { LEVELS } from '../../lib/ai-native/model';
+---
+
+<section id="ai-native" class="relative border-t border-white/5 py-20 sm:py-28">
+  <div class="mx-auto max-w-6xl px-5 sm:px-8">
+    <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div class="max-w-2xl">
+        <p data-reveal style="--i: 0" class="font-mono text-xs uppercase tracking-[0.3em] text-mint">/ ai-native</p>
+        <h2 data-reveal data-reveal-blur style="--i: 1" class="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Six levels, from autocomplete to a company run by agents.
+        </h2>
+        <p data-reveal style="--i: 2" class="mt-4 text-lg text-paper-dim text-pretty">
+          Between each pair is a wall of engineering work. I help teams climb them.
+        </p>
+      </div>
+      <a
+        data-reveal
+        style="--i: 3"
+        href="/ai-native/check"
+        class="group inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-paper px-5 py-3 font-medium text-ink transition-colors hover:bg-mint lg:self-auto"
+      >
+        <span class="text-pretty"><span class="text-ink/60">Where is your team?</span> <span class="whitespace-nowrap">Take the 3-minute check</span></span>
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </a>
+    </div>
+
+    <!-- Full-bleed below sm: the strip is a 3:1 frame, so every pixel of width is height too. -->
+    <div data-reveal style="--i: 4" class="ains-visual -mx-5 mt-10 sm:mx-0 sm:mt-12">
+      <LevelSystemIsland progress={3} variant="strip" loop />
+    </div>
+
+    <ol data-reveal style="--i: 5" class="ains-scale mt-6 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/5 sm:grid-cols-6" aria-label="The six levels">
+      {
+        LEVELS.map((l) => (
+          <li class="bg-ink">
+            <a
+              href={`/ai-native#l${l.id}`}
+              class="group flex h-full flex-col gap-1 px-3 py-3 transition-colors hover:bg-ink-2 sm:px-4 sm:py-4"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-widest text-paper-dim transition-colors group-hover:text-mint">L{l.id}</span>
+              <span class="text-sm font-medium leading-snug text-paper-dim transition-colors group-hover:text-paper">{l.name}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>

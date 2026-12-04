@@ -1,0 +1,62 @@
+---
+import Base from '../../layouts/Base.astro';
+import CheckApp from '../../components/ai-native/CheckApp.tsx';
+import { liveMoveLinks } from '../../lib/ai-native/live';
+import { QUESTIONS } from '../../lib/ai-native/questions';
+
+const title = 'How AI-native is your team?';
+const description =
+  'Twelve scenarios, about three minutes. Find out where your engineering team sits from L0 to L5, see each of six dimensions, and get three moves to make next. Nothing you answer leaves the page.';
+---
+
+<Base title={title} description={description}>
+  <section class="relative isolate overflow-hidden pt-28 pb-24 sm:pt-36 sm:pb-32">
+    <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-25 [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_65%)]"></div>
+
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <header class="max-w-3xl">
+        <p class="font-mono text-xs uppercase tracking-[0.3em] text-mint">/ ai-native check</p>
+        <h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+          How AI-native is your team?
+        </h1>
+        <p class="mt-4 max-w-2xl text-base text-paper-dim text-pretty sm:text-lg">
+          Twelve scenarios, about three minutes. You get a level from L0 to L5, a score for each of six dimensions, and
+          three moves to make next.
+        </p>
+        <p class="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-ink-2/60 px-3 py-1.5 font-mono text-xs text-paper-dim">
+          <span class="h-1.5 w-1.5 rounded-full bg-mint shadow-[0_0_8px_var(--color-mint)]" aria-hidden="true"></span>
+          Nothing you answer leaves this page.
+        </p>
+      </header>
+
+      <div class="mt-8 sm:mt-12">
+        <CheckApp client:load links={liveMoveLinks()} />
+      </div>
+
+      <noscript>
+        <div class="max-w-3xl text-paper-dim">
+          <p class="font-mono text-sm text-paper">The check needs JavaScript to score your answers. Here are the twelve questions.</p>
+          <ol class="mt-8 space-y-8">
+            {
+              QUESTIONS.map((q, i) => (
+                <li>
+                  <p class="font-mono text-xs uppercase tracking-widest text-mint">
+                    {String(i + 1).padStart(2, '0')} · {q.dimension}
+                  </p>
+                  <p class="mt-2 text-lg text-paper">{q.prompt}</p>
+                  <ol class="mt-3 space-y-1.5 font-mono text-sm">
+                    {q.answers.map((a, k) => (
+                      <li>
+                        [{k + 1}] {a.text}
+                      </li>
+                    ))}
+                  </ol>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </noscript>
+    </div>
+  </section>
+</Base>

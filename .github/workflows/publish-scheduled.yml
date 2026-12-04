@@ -34,6 +34,18 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Drafts and their queue live in the private site-drafts repo; its deploy key can push.
+      # site-drafts is a SHA-256 repository: checkout@v4 runs a plain `git init`, so tell git to
+      # create a SHA-256 repo there, or the fetch fails with "mismatched algorithms".
+      - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          repository: mohithg/site-drafts
+          path: drafts
+          ssh-key: ${{ secrets.DRAFTS_DEPLOY_KEY }}
+          fetch-depth: 0
+
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -41,22 +53,38 @@ jobs:
       - id: due
         env:
           DATE_INPUT: ${{ inputs.date }}
-        run: node scripts/publish-due.mjs ${DATE_INPUT:+--date "$DATE_INPUT"}
+        run: node scripts/publish-due.mjs --drafts drafts/scheduled ${DATE_INPUT:+--date "$DATE_INPUT"}
 
+      # Site first, drafts second: if the drafts push fails, the next run sees the post already
+      # live, marks it published and deploys again. sha is set only once the site push succeeded,
+      # and deploy keys on it, so a failed drafts push still deploys the posts now on master.
       - id: commit
         if: steps.due.outputs.published != '0'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A scheduled src/pages/writing
-          git commit -m "Publish scheduled posts"
-          git pull --rebase origin master
-          git push origin HEAD:master
+          git add -A src/pages/writing
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish scheduled posts"
+            git pull --rebase origin master
+            git push origin HEAD:master
+          fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.due.outputs.published != '0'
+        working-directory: drafts
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A scheduled
+          git commit -m "Publish scheduled posts"
+          branch=$(git rev-parse --abbrev-ref HEAD)
+          git pull --rebase origin "$branch"
+          git push origin "HEAD:$branch"
 
   alert:
     needs: publish
-    if: needs.publish.outputs.runs_dry == 'true'
+    if: ${{ !cancelled() && needs.publish.outputs.runs_dry == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -66,12 +94,13 @@ jobs:
         run: |
           open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq length)
           if [ "$open" = "0" ]; then
-            gh issue create --title "$TITLE" --body "No draft in scheduled/queue.json is dated a week or more from today. The weekly top-up timer (blog-topup.timer) has probably not run: check scripts/topup/README.md and its log, or run scripts/topup/run.sh by hand."
+            gh issue create --title "$TITLE" --body "The drafts queue is running low; top it up."
           fi
 
   deploy:
     needs: publish
-    if: needs.publish.outputs.published != '0'
+    # Runs even when the publish job failed after the site push (the drafts commit or push).
+    if: ${{ !cancelled() && needs.publish.outputs.sha != '' }}
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ needs.publish.outputs.sha }}
