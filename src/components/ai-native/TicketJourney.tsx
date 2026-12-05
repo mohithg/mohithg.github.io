@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
 
-// One ticket through the gates, drawn in the level system's language: a mint
-// token for the ticket, pink glyphs inside a band, one refusal loop. The first
+// One ticket through the company's own process, drawn in the level system's
+// language: a mint token for the ticket, glyph steps inside a band, one refusal loop. The first
 // frame is plain server HTML; the island adds stepping and the cards.
 
-type Kind = 'source' | 'gate' | 'sink';
+type Kind = 'source' | 'step' | 'sink';
 type Glyph = 'ring' | 'diamond' | 'hex' | 'square' | 'tri' | 'pent';
 
 interface JourneyNode {
@@ -26,20 +26,19 @@ const GLYPH_PATH: Record<Glyph, string> = {
   tri: 'M0 -13L11.5 7H-11.5Z',
   pent: 'M0 -12.5L11.9 -3.9L7.3 10.1H-7.3L-11.9 -3.9Z',
 };
-const GLYPH_MARK: Record<Glyph, string> = { ring: '○', diamond: '◇', hex: '⬡', square: '□', tri: '△', pent: '⬠' };
 
 export const JOURNEY: readonly JourneyNode[] = [
-  { id: 'ticket', name: 'Ticket', kind: 'source', row: 'in', text: 'An agent takes the whole ticket, not a line of it.' },
-  { id: 'g-tri', name: 'Gate', kind: 'gate', glyph: 'tri', row: 'cost', text: 'A bug that shipped with every check green.' },
-  { id: 'g-ring', name: 'Gate', kind: 'gate', glyph: 'ring', row: 'cost', text: 'A morning I spent reviewing work that should never have reached me.' },
-  { id: 'g-hex', name: 'Gate', kind: 'gate', glyph: 'hex', row: 'cost', text: 'Trust in a green check, which is slower to win back than any bug is to fix.' },
-  { id: 'g-diamond', name: 'Gate', kind: 'gate', glyph: 'diamond', row: 'cost', text: 'A week of work I threw away.' },
-  { id: 'g-pent', name: 'Gate', kind: 'gate', glyph: 'pent', row: 'cost', text: 'A ticket marked done that was not done.' },
-  { id: 'g-square', name: 'Gate', kind: 'gate', glyph: 'square', row: 'cost', text: 'Trouble a customer finds first.' },
-  { id: 'review', name: 'Review', kind: 'sink', row: 'out', text: 'A person reads the result and makes the call.' },
+  { id: 'ticket', name: 'Ticket', kind: 'source', row: 'in', text: 'From your tracker, written the way your team already writes them.' },
+  { id: 'context', name: 'Context', kind: 'step', glyph: 'ring', row: 'yours', text: 'Your docs, your codebase, the decisions behind them. The agent starts where your senior engineer would, not from zero.' },
+  { id: 'style', name: 'Your style', kind: 'step', glyph: 'diamond', row: 'yours', text: 'Your patterns, your architecture, your naming. The code reads like your team wrote it.' },
+  { id: 'ci', name: 'Tests & CI', kind: 'step', glyph: 'hex', row: 'yours', text: "Your test suite and your pipeline. If it fails your CI, it goes back, the same as a person's work would." },
+  { id: 'security', name: 'Security', kind: 'step', glyph: 'square', row: 'yours', text: 'Your security and compliance checks. Nothing skips them because it was a quick fix.' },
+  { id: 'qa', name: 'QA', kind: 'step', glyph: 'tri', row: 'yours', text: 'Your QA bar, on a running build. It is tested the way your team tests, before anyone reads the diff.' },
+  { id: 'review', name: 'Review rules', kind: 'step', glyph: 'pent', row: 'yours', text: 'Your review standards and code owners. The right people see the right changes.' },
+  { id: 'pr', name: 'Pull request', kind: 'sink', row: 'out', text: 'A pull request in your repo, ready to merge. A person on your team makes the call.' },
 ];
 const END = JOURNEY.length - 1;
-/** The gate that refuses on the first pass. */
+/** The step that refuses on the first pass: the company's CI. */
 const REFUSER = 3;
 /** Edge indices from node `a` to node `b`. */
 const run = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
@@ -54,26 +53,26 @@ interface Stop {
 }
 
 const STOPS: readonly Stop[] = [
-  { node: 0, label: 'Ticket', say: 'A ticket comes in. One agent takes the whole of it, start to finish.' },
+  { node: 0, label: 'Ticket', say: 'A ticket comes in from your tracker. One agent takes the whole of it, start to finish.' },
   {
     node: 1,
     via: [0],
-    label: 'Into the gates',
-    say: 'The work enters the gates. They sit outside the model, so the agent cannot argue its way past one or skip one in a hurry.',
+    label: 'Context',
+    say: 'It reads what your company already knows: your docs, your code, and the decisions behind them.',
   },
-  { node: REFUSER, via: run(1, REFUSER), label: 'Refused', say: 'A gate refuses. Nothing lands, and the agent has to earn the next pass.' },
-  { node: 0, via: 'loop', label: 'Sent back', say: 'Back to the agent. Being sent back costs minutes here.' },
+  { node: REFUSER, via: run(1, REFUSER), label: 'Refused', say: 'It writes the change your way. Then your CI says no, and nothing lands.' },
+  { node: 0, via: 'loop', label: 'Sent back', say: 'Back to the agent, as it would be for a person. Here it costs minutes, and nobody has to chase it.' },
   {
     node: END - 1,
     via: run(0, END - 1),
     label: 'Through',
-    say: 'The next pass holds at every gate. Each one is there because something broke without it.',
+    say: 'The next pass clears every step your company already has. Your team changes nothing. The agents learn your way.',
   },
   {
     node: END,
     via: [END - 1],
-    label: 'Review',
-    say: 'A person reads the result and makes the call. Their time goes on judgement, not on catching slips.',
+    label: 'Pull request',
+    say: 'A pull request lands in your repo. A person on your team reads it and makes the call.',
   },
 ];
 const LAST = STOPS.length - 1;
@@ -96,7 +95,7 @@ interface Layout {
   loopLabel: { at: Pt; anchor: 'middle' | 'end'; text: string; rotate?: number };
   verdict: { at: Pt; anchor: 'start' | 'middle' };
   band: { x: number; y: number; w: number; h: number };
-  bandLabel: { at: Pt; anchor: 'start' | 'middle' };
+  bandLabel: { at: Pt; anchor: 'start' | 'middle'; rotate?: number };
 }
 
 const WIDE_GATE_Y = [182, 168, 184, 170, 180, 168];
@@ -113,7 +112,7 @@ const WIDE: Layout = {
     return [a, [a[0] + k, a[1]], [b[0] - k, b[1]], b];
   }),
   loop: [widePts[REFUSER], [widePts[REFUSER][0] - 10, 30], [widePts[0][0] + 16, 30], widePts[0]],
-  loopLabel: { at: [290, 52], anchor: 'middle', text: 'refused: sent back' },
+  loopLabel: { at: [290, 52], anchor: 'middle', text: 'your CI says no: sent back' },
   verdict: { at: [widePts[REFUSER][0], widePts[REFUSER][1] + 66], anchor: 'middle' },
   band: { x: 158, y: 126, w: 808, h: 104 },
   bandLabel: { at: [690, 114], anchor: 'start' },
@@ -134,9 +133,9 @@ const TALL: Layout = {
   }),
   loop: [tallPts[REFUSER], [40, tallPts[REFUSER][1]], [40, tallPts[0][1]], tallPts[0]],
   loopLabel: { at: [64, 132], anchor: 'middle', text: 'sent back', rotate: -90 },
-  verdict: { at: [X + 62, tallPts[REFUSER][1] + 4], anchor: 'start' },
+  verdict: { at: [X + 28, tallPts[REFUSER][1] + 24], anchor: 'start' },
   band: { x: X - 50, y: 78, w: 100, h: 350 },
-  bandLabel: { at: [X + 62, 94], anchor: 'start' },
+  bandLabel: { at: [346, 253], anchor: 'middle', rotate: 90 },
 };
 const LAYOUTS = [WIDE, TALL] as const;
 
@@ -177,10 +176,10 @@ function dust(seed: number, n: number, w: number, h: number) {
 }
 const DUST = { wide: dust(7, 46, WIDE.w, WIDE.h), tall: dust(11, 30, TALL.w, TALL.h) };
 
-const TINT: Record<Kind, 'paper' | 'pink' | 'mint'> = { source: 'paper', gate: 'pink', sink: 'mint' };
-const KIND_LABEL: Record<Kind, string> = { source: 'start', gate: 'sealed', sink: 'person' };
-const cardName = (n: JourneyNode) => (n.glyph ? `${n.name} ${GLYPH_MARK[n.glyph]}` : n.name);
-const hitLabel = (n: JourneyNode) => (n.kind === 'gate' ? 'A sealed gate: what it cost to need it' : `${n.name}: what happens here`);
+const TINT: Record<Kind, 'paper' | 'pink' | 'mint'> = { source: 'paper', step: 'pink', sink: 'mint' };
+const KIND_LABEL: Record<Kind, string> = { source: 'start', step: 'your process', sink: 'your team' };
+const cardName = (n: JourneyNode) => n.name;
+const hitLabel = (n: JourneyNode) => `${n.name}: what happens here`;
 
 export default function TicketJourney() {
   const uid = useId().replace(/[^A-Za-z0-9_-]/g, '');
@@ -238,9 +237,9 @@ export default function TicketJourney() {
   const visited = new Set([0, stop.node, ...travelled.flatMap((i) => [i, i + 1])]);
   const edgeLit = (i: number) => travelled.includes(i);
   const loopLit = step >= SENT_BACK;
-  // Gates the token has got past on the pass it is on.
+  // Steps the token has got past on the pass it is on.
   const cleared = (i: number) =>
-    JOURNEY[i].kind === 'gate' && (step >= THROUGH || (step === REFUSED_AT && i < REFUSER));
+    JOURNEY[i].kind === 'step' && (step >= THROUGH || (step === REFUSED_AT && i < REFUSER));
   const refused = step === REFUSED_AT || step === SENT_BACK;
   const inside = step === 1 || step === REFUSED_AT || step === THROUGH;
   const active = peek ?? pinned ?? stop.node;
@@ -249,10 +248,10 @@ export default function TicketJourney() {
   return (
     <div className="tj" onKeyDown={onKeyDown} data-step={step}>
       <div className="tj-bar">
-        <span className="tj-bar-title">one ticket through the gates</span>
+        <span className="tj-bar-title">one ticket through your process</span>
         <span className="tj-bar-hint" aria-hidden>
           <kbd>←</kbd>
-          <kbd>→</kbd> step · hover or tap a gate
+          <kbd>→</kbd> step · hover or tap a step
         </span>
       </div>
 
@@ -298,8 +297,18 @@ export default function TicketJourney() {
                 fill={`url(#tj-${uid}-${layout.id}-hatch)`}
               />
               <rect className="tj-band-edge" x={layout.band.x} y={layout.band.y} width={layout.band.w} height={layout.band.h} rx={50} />
-              <text className="tj-band-label" x={layout.bandLabel.at[0]} y={layout.bandLabel.at[1]} textAnchor={layout.bandLabel.anchor}>
-                {layout.id === 'wide' ? 'the gates · outside the model' : 'the gates'}
+              <text
+                className="tj-band-label"
+                x={layout.bandLabel.at[0]}
+                y={layout.bandLabel.at[1]}
+                textAnchor={layout.bandLabel.anchor}
+                transform={
+                  layout.bandLabel.rotate
+                    ? `rotate(${layout.bandLabel.rotate} ${layout.bandLabel.at[0]} ${layout.bandLabel.at[1]})`
+                    : undefined
+                }
+              >
+                {layout.id === 'wide' ? 'your process · as it is today' : 'your process'}
               </text>
             </g>
 
@@ -325,7 +334,6 @@ export default function TicketJourney() {
             {JOURNEY.map((node, i) => {
               const [x, y] = layout.pts[i];
               const tint = TINT[node.kind];
-              const labelled = node.kind !== 'gate';
               return (
                 <g
                   key={node.id}
@@ -351,16 +359,14 @@ export default function TicketJourney() {
                       <circle className="tj-dot" r={6} />
                     </>
                   )}
-                  {labelled && (
-                    <text
-                      className="tj-label"
-                      x={layout.side === 'right' ? 28 : 0}
-                      y={layout.side === 'below' ? 46 : 4}
-                      textAnchor={layout.side === 'right' ? 'start' : 'middle'}
-                    >
-                      {node.name}
-                    </text>
-                  )}
+                  <text
+                    className="tj-label"
+                    x={layout.side === 'right' ? 28 : 0}
+                    y={layout.side === 'below' ? 46 : 4}
+                    textAnchor={layout.side === 'right' ? 'start' : 'middle'}
+                  >
+                    {node.name}
+                  </text>
                 </g>
               );
             })}
@@ -370,7 +376,7 @@ export default function TicketJourney() {
                 className="tj-stem"
                 x1={layout.pts[active][0]}
                 x2={layout.pts[active][0]}
-                y1={layout.pts[active][1] + (verdict && active === REFUSER ? 74 : JOURNEY[active].kind === 'gate' ? 30 : 56)}
+                y1={layout.pts[active][1] + (verdict && active === REFUSER ? 74 : 56)}
                 y2={layout.h}
               />
             )}
@@ -382,7 +388,7 @@ export default function TicketJourney() {
               y={layout.verdict.at[1]}
               textAnchor={layout.verdict.anchor}
             >
-              {verdict === 'passed' ? '✓ held' : verdict === 'refused' ? '✕ refused' : ''}
+              {verdict === 'passed' ? '✓ passed' : verdict === 'refused' ? '✕ refused' : ''}
             </text>
 
             <g

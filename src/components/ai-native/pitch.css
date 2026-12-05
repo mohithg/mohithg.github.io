@@ -757,7 +757,7 @@
 .tj-node[data-active] .tj-pulse {
   opacity: 0.55;
 }
-.tj-node[data-kind='gate'] .tj-pulse {
+.tj-node[data-kind='step'] .tj-pulse {
   stroke: var(--tj-pink);
 }
 .tj-ring {
@@ -773,7 +773,7 @@
 .tj-dot {
   fill: #d9d0ff;
 }
-.tj-node[data-kind='gate'] .tj-dot {
+.tj-node[data-kind='step'] .tj-dot {
   fill: var(--tj-paper);
   opacity: 0.75;
 }
@@ -916,7 +916,7 @@
   text-transform: uppercase;
   color: var(--color-violet-soft);
 }
-.tj-card[data-kind='gate'] .tj-card-kind {
+.tj-card[data-kind='step'] .tj-card-kind {
   color: var(--color-pink);
 }
 .tj-card[data-kind='sink'] .tj-card-kind {

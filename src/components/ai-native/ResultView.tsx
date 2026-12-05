@@ -267,8 +267,8 @@ export default function ResultView({ result, moves, shareUrl, onRestart, focusOn
               : "Already at L5? Then we should compare notes. Let's talk."}
           </p>
           <p className="rv-cta-body">
-            I'm looking for a full-time role making engineering AI-native: founding engineer, first AI engineer, head of AI or
-            platform engineering, or staff+ owning developer productivity.
+            I'm looking for a full-time role as CTO or technical co-founder, or the engineering leader who owns making a
+            company AI-native. I set it up, I run it, and I still ship product.
           </p>
           <p className="rv-cta-aside">I also take a few advisory engagements.</p>
           <div style={{ marginTop: '1.2rem' }}>

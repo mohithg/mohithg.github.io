@@ -81,6 +81,8 @@ const BASE: ReadonlyArray<readonly [string, string]> = [
   ['Tell me about the IntuitionAI acquisition.', 'intuition-ai'],
   ["What's your strongest stack: frontend, backend, or AI?", 'stack'],
   ['Why should I hire you as a founding engineer?', 'hire'],
+  ['Why should I hire you as my CTO?', 'hire'],
+  ['Would you be our technical co-founder?', 'hire'],
   ["What's the Dan Abramov tweet story?", 'dan-abramov'],
   ['How do you think about AI evals?', 'coherence'],
   ['what did you ship', 'pp-overview'],

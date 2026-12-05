@@ -13,7 +13,7 @@ import { SITE } from '../../lib/site';
 
 const title = 'AI-native engineering';
 const description =
-  'I turn engineering teams into AI-native ones, where agents carry whole tickets, gates outside the model hold the quality line and people set the rules: the six levels, the proof, and what I would do in my first 90 days on your team.';
+  'I turn engineering teams into AI-native ones, where agents carry whole tickets, your rules hold the quality line from outside the model and people make the calls: the six levels, the proof, and what I would do in my first 90 days on your team.';
 
 const proofLinks = liveCardLinks(PROOF);
 const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent('AI-native engineering')}`;
@@ -50,7 +50,7 @@ const NINETY = [
     title: 'Gate',
     poster: 3,
     reach: `→ L3 ${LEVELS[3].name}`,
-    body: 'The rules your team cares about stop being suggestions. An agent in a hurry meets a wall, not a reminder.',
+    body: 'The rules your team already has stop being suggestions. An agent in a hurry gets stopped, not reminded.',
     done: 'Your reviewers stop finding mistakes a machine could have caught.',
   },
   {
@@ -119,22 +119,23 @@ const jsonLd = {
               > ones.
             </h1>
             <p data-reveal style="--i: 2" class="mt-7 max-w-[31rem] text-lg leading-relaxed text-paper-dim text-pretty">
-              AI-native does not mean everyone has a chat window. It means agents carry whole tickets, gates outside the
-              model hold the quality line, and people set the rules and handle the exceptions.
+              AI-native does not mean everyone has a chat window. It means agents carry whole tickets through the
+              process your company already trusts, and your people spend their time on the calls only they can make. A small team ships like a large one, and the
+              quality bill does not arrive later.
               <strong class="font-medium text-paper">I built that at my current company, as its first engineer.</strong>
-              I want to build it again, on your team.
+              I want to build it again with you, as the CTO or technical co-founder who sets it up and runs it.
             </p>
             <div data-reveal style="--i: 3" class="mt-9 flex flex-col items-stretch gap-3 whitespace-nowrap sm:flex-row sm:items-center">
-              <a href="/ai-native/check" class="pt-btn pt-btn-mint group">
-                Take the check
+              <a href={mailto} class="pt-btn pt-btn-mint group">
+                Talk to me
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </a>
-              <a href="#levels" class="pt-btn pt-btn-ghost group">
-                See the six levels
+              <a href="#ticket" class="pt-btn pt-btn-ghost group">
+                See one ticket go through
                 <ArrowDown className="h-4 w-4 text-violet-soft transition-transform group-hover:translate-y-0.5" />
               </a>
-              <a href={mailto} class="px-3 py-3 text-center font-mono text-sm text-paper-dim transition-colors hover:text-paper">
-                or email me
+              <a href="/ai-native/check" class="px-3 py-3 text-center font-mono text-sm text-paper-dim transition-colors hover:text-paper">
+                or take the check
               </a>
             </div>
           </div>
@@ -215,7 +216,7 @@ const jsonLd = {
                       <p>No wall after this one. The work becomes holding the line while the models and the company change.</p>
                       <p class="lad-end-links">
                         <a href="/ai-native/check">Find your level in three minutes →</a>
-                        <a href="#ticket">Watch one ticket go through the gates ↓</a>
+                        <a href="#ticket">Watch one ticket go through your process ↓</a>
                       </p>
                     </div>
                   )}
@@ -232,10 +233,12 @@ const jsonLd = {
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
         <header class="max-w-3xl">
           <p data-reveal class="pt-eyebrow">/ one ticket</p>
-          <h2 data-reveal style="--i: 1" class="pt-h2">Follow one ticket through the gates.</h2>
+          <h2 data-reveal style="--i: 1" class="pt-h2">Your ticket, through your process.</h2>
           <p data-reveal style="--i: 2" class="pt-lede">
-            This is L3 in motion. The work meets several gates outside the model, and each one was born from a failure.
-            Each card shows what it cost me to need one. What each one checks is the part I bring.
+            I don't ask your team to work my way. I plug the agents into the way your company already ships: your
+            tracker, your docs, your conventions, your CI, your security checks, your review rules. What comes out is a
+            pull request your team would have written. Getting agents to respect a company's process every time, with
+            nobody watching, is the hard part. That part is what I bring.
           </p>
         </header>
         <div class="mt-10">
@@ -251,9 +254,9 @@ const jsonLd = {
           <p data-reveal class="pt-eyebrow">/ proof</p>
           <h2 data-reveal style="--i: 1" class="pt-h2">What I built, and what it stopped.</h2>
           <p data-reveal style="--i: 2" class="pt-lede">
-            I built all of this, and I run it every day. No numbers here, on purpose: counts date fast and anchor you in
-            the wrong place. Each piece below is named for the failure it prevents. How each one is built, and the
-            failures that shaped it, is the part I bring to a team.
+            I built all of this at my current company, and real product ships through it every day. Each piece below is
+            named for the failure it prevents, and I lived every one of those failures. How each piece is built is what I
+            bring to your company.
           </p>
         </header>
 
@@ -349,11 +352,11 @@ const jsonLd = {
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
         <header class="max-w-3xl">
           <p data-reveal class="pt-eyebrow">/ if you hire me</p>
-          <h2 data-reveal style="--i: 1" class="pt-h2">My first 90 days on your team.</h2>
+          <h2 data-reveal style="--i: 1" class="pt-h2">My first 90 days with you.</h2>
           <p data-reveal style="--i: 2" class="pt-lede">
-            From chat on the side to gated agents, then a first fleet. In this order, because each step stands on
-            the one before it. I do it as an engineer on the team who ships product the whole time, not as a project on
-            the side.
+            First your team's knowledge, then your rules, then many agents at once. In this order, because each step
+            stands on the one before it. I do it while shipping product the whole time: a technical leader who still writes code, not
+            a transformation project on the side.
           </p>
         </header>
 
@@ -389,6 +392,8 @@ const jsonLd = {
             <p class="pt-lede">
               Twelve scenarios, about three minutes. You get a level, a score for each of six dimensions, and three moves
               to make next. It does not flatter: your weakest dimension caps you. Nothing you answer leaves the page.
+            
+              Not technical? Send it to whoever runs your engineering, then send me the result.
             </p>
             <div class="mt-8">
               <a href="/ai-native/check" class="pt-btn pt-btn-mint group">
@@ -435,8 +440,8 @@ const jsonLd = {
           Want this <span class="gradient-text-anim">on your team</span>?
         </h2>
         <p data-reveal style="--i: 2" class="mx-auto mt-8 max-w-2xl text-lg text-paper-dim text-pretty">
-          I'm looking for a full-time role making engineering AI-native: founding engineer, first AI engineer, head of AI
-          or platform engineering, or staff+ owning developer productivity.
+          I'm looking for a full-time role as CTO or technical co-founder, or the engineering leader who owns making a
+          company AI-native. I set it up, I run it, and I still ship product.
         </p>
         <p data-reveal style="--i: 2" class="mx-auto mt-3 max-w-2xl text-sm text-paper-dim">
           I also take a few advisory engagements.

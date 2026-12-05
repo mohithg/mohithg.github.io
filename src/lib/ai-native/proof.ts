@@ -23,7 +23,7 @@ export const PROOF: readonly ProofItem[] = [
   },
   {
     title: 'Gates outside the model',
-    claim: 'A rule I wrote once still holds on the agent\'s worst day.',
+    claim: 'A rule your team set once still holds on the agent\'s worst day.',
     prevents: 'Rules in prompts that get skipped the moment the agent is eager or the context is long.',
     dimension: 'gates',
   },

@@ -1227,7 +1227,7 @@ export const COMMANDS: readonly Command[] = [
           L(''),
           ...wrapPlain(theme, SITE.description, w, ''),
           L(''),
-          note(theme, 'try: ask "why should I hire you as a founding engineer"'),
+          note(theme, 'try: ask "why should I hire you as my CTO"'),
         ],
       };
     },

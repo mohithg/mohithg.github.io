@@ -509,7 +509,7 @@ test('commands: aliases resolve to the same command', () => {
 test('commands: ask returns a real answer from the corpus', () => {
   const root = fixture();
   // Exercises the markdown-lite inline parser, which is where a regex bug hid.
-  const out = runCommand('ask "why should I hire you as a founding engineer"', cmdCtx(root));
+  const out = runCommand('ask "why should I hire you as my CTO"', cmdCtx(root));
   const text = (out.lines ?? []).map(stripAnsi).join(' ');
   assert.ok(text.length > 200, 'ask produced a substantial answer');
   assert.ok(/founding|engineer/i.test(text), 'ask answered on topic');

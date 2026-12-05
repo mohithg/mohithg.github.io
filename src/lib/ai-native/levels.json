@@ -23,7 +23,7 @@
   {
     "id": 3,
     "name": "Gated",
-    "line": "Agents carry whole tickets, and gates outside the model hold the quality line.",
+    "line": "Agents carry whole tickets, and your rules hold the quality line from outside the model.",
     "hereIf": "An agent in a hurry cannot skip the rules your team cares about.",
     "wall": "let the work outlive the session"
   },

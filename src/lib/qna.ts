@@ -160,14 +160,15 @@ export const QNA: readonly QnA[] = [
   {
     id: 'hire',
     questions: [
+      'Why should I hire you as my CTO?',
       'Why should I hire you as a founding engineer?',
       'Why hire you?',
       'What makes you a good fit?',
       'Should I hire you?',
     ],
-    keywords: ['hire', 'hiring', 'founding', 'fit', 'good', 'available', 'open', 'looking', 'recruit', 'job', 'position', 'opportunity'],
+    keywords: ['hire', 'hiring', 'founding', 'cto', 'co-founder', 'cofounder', 'fit', 'good', 'available', 'open', 'looking', 'recruit', 'job', 'position', 'opportunity'],
     answer:
-      'The short version: I turn engineering teams into AI-native ones, where agents carry whole tickets and gates outside the model hold the quality line. Beyond that, three signals worth weighting: **(1)** I\'ve been the early engineer before: founding engineer at IntuitionAI through acquisition; first engineer at PortfolioPilot for five years and counting, where I built a hedge-fund-grade quant engine ground-up plus the AI surface on top. **(2)** I build the *substance*, not just the demo. The AI products I ship sit on real systems I\'ve architected, not LLM wrappers around someone else\'s engine. **(3)** I span the entire stack with judgment, which is what early-stage teams actually need. I\'m looking for **full-time roles first**: founding engineer, first AI engineer, head of AI or platform engineering, or a staff-plus role owning developer productivity. I take a few advisory engagements on the side.',
+      'The short version: I turn engineering teams into AI-native ones, where agents carry whole tickets through the process the company already trusts, and the quality line holds from outside the model. I want to do that as your CTO or technical co-founder. Beyond that, three signals worth weighting: **(1)** I\'ve been the early engineer before: founding engineer at IntuitionAI through acquisition; first engineer at PortfolioPilot for five years and counting, where I built a hedge-fund-grade quant engine ground-up plus the AI surface on top. **(2)** I build the *substance*, not just the demo. The AI products I ship sit on real systems I\'ve architected, not LLM wrappers around someone else\'s engine. **(3)** I span the entire stack with judgment, which is what early-stage teams actually need. I\'m looking for **full-time roles first**: founding engineer, first AI engineer, head of AI or platform engineering, or a staff-plus role owning developer productivity. I take a few advisory engagements on the side.',
     citations: [
       { label: 'AI-native engineering', href: '/ai-native' },
       { label: 'Reach out', href: 'mailto:mohithgm@gmail.com' },
@@ -247,7 +248,7 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['native', 'ai-native', 'engineering', 'mean', 'means', 'meaning', 'definition', 'define'],
     answer:
-      'AI-native does not mean everyone has a chat window. It means **agents carry whole tickets**, **gates outside the model hold the quality line**, and **people set the rules and handle the exceptions**. I split it into six levels, from autocomplete to agents running work beyond code, and between each pair there is a wall: a piece of engineering work the next level needs. I built this way at my current company, as its first engineer, and I want to build it again on your team.',
+      'AI-native does not mean everyone has a chat window. It means **agents carry whole tickets**, **your rules hold the quality line from outside the model**, and **people set the rules and handle the exceptions**. I split it into six levels, from autocomplete to agents running work beyond code, and between each pair there is a wall: a piece of engineering work the next level needs. I built this way at my current company, as its first engineer, and I want to build it again on your team.',
     citations: [
       { label: 'AI-native engineering', href: '/ai-native' },
       { label: 'Take the check', href: '/ai-native/check' },
@@ -346,7 +347,7 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['native', '90', 'days', 'first', 'plan', '30', '60', 'rollout', 'roadmap', 'month', 'months', 'onboarding'],
     answer:
-      'I join as an engineer who ships product the whole time, not as a side project. **Days 1 to 30, codify**: I ship with agents from the first week, and what the team knows gets written down for agents as I go. By the end, nobody on the team explains the repo to an agent twice. **Days 31 to 60, gate**: the rules your team cares about stop being suggestions. By the end, your reviewers stop finding mistakes a machine could have caught. **Days 61 to 90, parallelise**: agents run side by side, first on my own tickets, then with a few engineers. By the end, a pilot fleet runs on your team, and its engineers come in to finished work.',
+      'I join as a technical leader who ships product the whole time, not as a side project. **Days 1 to 30, codify**: I ship with agents from the first week, and what the team knows gets written down for agents as I go. By the end, nobody on the team explains the repo to an agent twice. **Days 31 to 60, gate**: the rules your team cares about stop being suggestions. By the end, your reviewers stop finding mistakes a machine could have caught. **Days 61 to 90, parallelise**: agents run side by side, first on my own tickets, then with a few engineers. By the end, a pilot fleet runs on your team, and its engineers come in to finished work.',
     citations: [{ label: 'My first 90 days', href: '/ai-native' }],
   },
   {
