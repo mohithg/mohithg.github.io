@@ -58,7 +58,7 @@ test('every ai-native entry carries the keyword "native"', () => {
 
 test('ids are unique and citations point at known places', () => {
   assert.equal(new Set(QNA.map((q) => q.id)).size, QNA.length);
-  const ok = /^(\/ai-native(#l[0-5]|\/check)?|\/work\/[a-z-]+|\/about|\/uses|\/writing\/[a-z0-9-]+|mailto:.+|https:\/\/.+)$/;
+  const ok = /^(\/ai-native(#l[0-5]|#ticket|\/check)?|\/work\/[a-z-]+|\/about|\/uses|\/writing\/[a-z0-9-]+|mailto:.+|https:\/\/.+)$/;
   for (const q of QNA) for (const c of q.citations ?? []) assert.match(c.href, ok, `${q.id}: ${c.href}`);
 });
 
@@ -82,6 +82,7 @@ const BASE: ReadonlyArray<readonly [string, string]> = [
   ["What's your strongest stack: frontend, backend, or AI?", 'stack'],
   ['Why should I hire you as a founding engineer?', 'hire'],
   ['Why should I hire you as my CTO?', 'hire'],
+  ['What is House Style?', 'house-style'],
   ['Would you be our technical co-founder?', 'hire'],
   ["What's the Dan Abramov tweet story?", 'dan-abramov'],
   ['How do you think about AI evals?', 'coherence'],

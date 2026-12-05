@@ -236,7 +236,7 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['salary', 'compensation', 'comp', 'rate', 'rates', 'pay', 'cost', 'expensive', 'cheap', 'budget', 'package', 'equity'],
     answer:
-      'Best to discuss directly. I\'m open to a range that reflects 11 years of experience as a founding-engineer-caliber Product Engineer with strong AI specialization. Generally biased toward **founding-engineer offers with meaningful equity** at AI-forward seed/Series A teams over higher-cash-but-no-equity roles.',
+      'Best to discuss directly. I\'m open to a range that reflects 11 years of experience as an AI-native engineering leader who still ships product. Generally biased toward **CTO, co-founder or founding roles with meaningful equity** at AI-forward seed/Series A teams over higher-cash-but-no-equity roles.',
     citations: [{ label: 'Talk to me', href: 'mailto:mohithgm@gmail.com' }],
   },
   {
@@ -414,6 +414,20 @@ export const QNA: readonly QnA[] = [
     citations: [{ label: 'Take the check', href: '/ai-native/check' }],
   },
   {
+    id: 'house-style',
+    questions: [
+      'What is House Style?',
+      'What do you mean by House Style?',
+    ],
+    keywords: ['house', 'style', 'housestyle'],
+    answer:
+      'House Style is what I call the way I set a team up: agents ship the way **your** company already ships. They work from your tracker, your docs and your conventions, and they go through your CI, your security checks and your review rules. What comes out is a pull request your team would have written, and a person on your team makes the call. Your team doesn\'t learn a new process. The agents learn yours. How I make that hold every time, with nobody watching, is the part I\'d rather show you in person.',
+    citations: [
+      { label: 'One ticket through your process', href: '/ai-native#ticket' },
+      { label: 'Email me', href: 'mailto:mohithgm@gmail.com' },
+    ],
+  },
+  {
     id: 'inside',
     questions: [
       'How does your agent system work inside?',
@@ -440,7 +454,7 @@ export const QNA: readonly QnA[] = [
     ],
     keywords: ['who', 'about', 'intro', 'introduction', 'background', 'profile', 'overview', 'summary', 'biography', 'bio'],
     answer:
-      'I\'m **Mohith G**, a Product Engineer with 11+ years building products at YC-backed startups. Currently the first engineer at **[PortfolioPilot](https://portfoliopilot.com)** (an SEC-registered AI financial advisor), where I built a hedge-fund-grade quant engine ground-up plus the AI translation layer on top. Previously founding engineer at **[IntuitionAI](https://intuition.ai)** (acquired by Domino Data Lab), and shipped early at Rippling and AthenaHealth. I ship the entire stack: design → DAGs → frontend → backend → DB → infra → AI. The full story is on [/about](/about), drawn as a DAG on the home page.',
+      'I\'m **Mohith G**, an AI-native engineering leader with 11+ years building products at YC-backed startups. Currently the first engineer at **[PortfolioPilot](https://portfoliopilot.com)** (an SEC-registered AI financial advisor), where I built a hedge-fund-grade quant engine ground-up plus the AI translation layer on top. Previously founding engineer at **[IntuitionAI](https://intuition.ai)** (acquired by Domino Data Lab), and shipped early at Rippling and AthenaHealth. I ship the entire stack: design → DAGs → frontend → backend → DB → infra → AI. The full story is on [/about](/about), drawn as a DAG on the home page.',
     citations: [{ label: 'About', href: '/about' }],
   },
 ];
