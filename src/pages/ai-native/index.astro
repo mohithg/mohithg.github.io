@@ -3,6 +3,7 @@ import { ArrowDown, ArrowRight, ArrowUpRight, Mail, Sparkles } from 'lucide-reac
 import Base from '../../layouts/Base.astro';
 import LevelPoster from '../../components/ai-native/LevelPoster.astro';
 import LevelSystemIsland from '../../components/ai-native/LevelSystemIsland.astro';
+import LineField from '../../components/LineField.astro';
 import ScrollLadder from '../../components/ai-native/ScrollLadder.tsx';
 import TicketJourney from '../../components/ai-native/TicketJourney.tsx';
 import '../../components/ai-native/pitch.css';
@@ -165,7 +166,8 @@ const jsonLd = {
     </section>
 
     <!-- 2. The ladder -->
-    <section id="levels" class="relative pt-24 sm:pt-32">
+    <section id="levels" class="relative isolate pt-24 sm:pt-32">
+      <LineField class="inset-x-0 top-0 h-[30rem]" seed={2} />
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
         <header class="max-w-3xl">
           <p class="pt-eyebrow">/ the levels</p>
@@ -229,7 +231,8 @@ const jsonLd = {
     </section>
 
     <!-- 3. One ticket through the gates -->
-    <section id="ticket" class="relative pt-24 sm:pt-32">
+    <section id="ticket" class="relative isolate pt-24 sm:pt-32">
+      <LineField class="inset-x-0 top-0 h-[28rem]" seed={4} />
       <div class="mx-auto max-w-6xl px-5 sm:px-8">
         <header class="max-w-3xl">
           <p data-reveal class="pt-eyebrow">/ one ticket</p>
@@ -434,6 +437,7 @@ const jsonLd = {
         <div class="mesh-bg absolute -inset-40 [animation:var(--animate-mesh)]"></div>
       </div>
       <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-20 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]"></div>
+      <LineField class="inset-0" fade="edges" seed={5} />
 
       <div class="mx-auto max-w-4xl px-5 text-center sm:px-8">
         <p data-reveal class="pt-eyebrow">/ talk to me</p>

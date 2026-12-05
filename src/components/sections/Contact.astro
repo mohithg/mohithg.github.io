@@ -1,6 +1,7 @@
 ---
 import { ArrowUpRight, Mail, Sparkles } from 'lucide-react';
 import { SITE } from '../../lib/site';
+import LineField from '../LineField.astro';
 ---
 
 <section id="contact" class="relative isolate overflow-hidden border-t border-white/5 py-32 sm:py-40">
@@ -9,6 +10,7 @@ import { SITE } from '../../lib/site';
     <div class="mesh-bg absolute -inset-40 [animation:var(--animate-mesh)]"></div>
   </div>
   <div class="grid-bg pointer-events-none absolute inset-0 -z-10 opacity-20 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_70%)]"></div>
+  <LineField class="inset-0" fade="edges" seed={3} />
 
   <div class="mx-auto max-w-4xl px-5 text-center sm:px-8">
     <p data-reveal style="--i: 0" class="font-mono text-xs uppercase tracking-[0.3em] text-mint">/ talk to me</p>

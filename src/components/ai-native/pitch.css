@@ -614,8 +614,7 @@
   border: 1px solid var(--pt-line);
   border-radius: 1.25rem;
   background:
-    radial-gradient(60% 90% at 12% 55%, rgba(124, 92, 255, 0.1), transparent 70%),
-    radial-gradient(50% 90% at 92% 45%, rgba(0, 229, 160, 0.08), transparent 70%),
+    radial-gradient(70% 80% at 50% 40%, rgba(124, 92, 255, 0.07), transparent 75%),
     color-mix(in srgb, var(--color-ink-2) 70%, transparent);
 }
 .tj-bar {
@@ -669,26 +668,180 @@
 }
 .tj-map-tall {
   max-width: 25rem;
-  margin: 0.5rem auto 0;
+  margin: 0.25rem auto 0;
 }
-.tj-field ellipse {
+
+/* The drawing sheet: a fine grid, crop marks, a dimension line. */
+.tj-grid-minor,
+.tj-grid-major {
   fill: none;
-  stroke: rgba(245, 245, 240, 0.05);
+  stroke: rgba(160, 136, 255, 0.07);
+  stroke-width: 0.6;
 }
+.tj-grid-major {
+  stroke: rgba(160, 136, 255, 0.12);
+  stroke-width: 0.8;
+}
+.tj-crop {
+  fill: none;
+  stroke: rgba(245, 245, 240, 0.3);
+  stroke-width: 1;
+}
+.tj-span path {
+  fill: none;
+  stroke: rgba(160, 136, 255, 0.55);
+  stroke-width: 0.9;
+}
+.tj-span text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  fill: rgba(160, 136, 255, 0.85);
+}
+
+/* The plates. Thin lines; the hole in each is its step's glyph. */
+/* Plates, their callouts and the resting token move together: the stack
+   separates while the drawing is hovered (--h), and the current plate lifts
+   (--c). One transform, so the two offsets add. */
+.tj-follow {
+  transform: translate(
+    calc((var(--sx) * var(--h, 0) + var(--lx) * var(--c, 0)) * 1px),
+    calc((var(--sy) * var(--h, 0) + var(--ly) * var(--c, 0)) * 1px)
+  );
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tj-map:hover {
+  --h: 1;
+}
+.tj-node[data-current],
+.tj-callout[data-current],
+.tj-token {
+  --c: 1;
+}
+.tj-back {
+  fill: none;
+  stroke: rgba(245, 245, 240, 0.16);
+  stroke-width: 0.8;
+}
+.tj-face {
+  fill: rgba(10, 10, 15, 0.82);
+  stroke: rgba(245, 245, 240, 0.42);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transition:
+    stroke 300ms ease,
+    filter 300ms ease;
+}
+.tj-fill {
+  stroke: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.tj-hatch {
+  stroke: rgba(0, 229, 160, 0.22);
+  stroke-width: 0.8;
+}
+.tj-inset {
+  fill: none;
+  stroke: rgba(160, 136, 255, 0.22);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 3;
+}
+.tj-hole {
+  fill: none;
+  stroke: rgba(245, 245, 240, 0.55);
+  stroke-width: 1;
+  transition: stroke 300ms ease;
+}
+.tj-node[data-kind='source'] .tj-hole {
+  fill: rgba(245, 245, 240, 0.7);
+  stroke: none;
+}
+.tj-node[data-kind='sink'] .tj-hole {
+  fill: var(--tj-mint);
+  stroke: none;
+}
+.tj-node[data-kind='sink'] .tj-face {
+  stroke: rgba(0, 229, 160, 0.5);
+}
+.tj-num {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  fill: rgba(160, 136, 255, 0.7);
+}
+.tj-node {
+  opacity: 0.72;
+  transition: opacity 400ms ease;
+}
+.tj-node[data-visited],
+.tj-node[data-active] {
+  opacity: 1;
+}
+.tj-node[data-active] .tj-face {
+  stroke: rgba(245, 245, 240, 0.8);
+}
+.tj-node[data-cleared] .tj-face,
+.tj-node[data-cleared] .tj-hole {
+  stroke: rgba(0, 229, 160, 0.6);
+}
+.tj-node[data-current] .tj-face,
+.tj-node[data-current] .tj-hole {
+  stroke: var(--tj-mint);
+}
+.tj-node[data-current] .tj-face {
+  filter: drop-shadow(0 0 5px rgba(0, 229, 160, 0.6));
+}
+.tj-node[data-current] .tj-fill {
+  opacity: 1;
+}
+.tj-node[data-refused] .tj-face,
+.tj-node[data-refused] .tj-hole {
+  stroke: var(--tj-pink);
+  animation: tj-flash 1.1s ease-out both;
+}
+.tj-node[data-refused] .tj-face {
+  filter: drop-shadow(0 0 6px rgba(255, 92, 138, 0.7));
+}
+.tj-node[data-refused] .tj-hatch {
+  stroke: rgba(255, 92, 138, 0.3);
+}
+.tj-node[data-refused] .tj-fill {
+  fill: rgba(255, 92, 138, 0.08);
+  opacity: 1;
+}
+@keyframes tj-flash {
+  0%,
+  30%,
+  60% {
+    stroke: #ffd0dd;
+    stroke-width: 2.2;
+  }
+  15%,
+  45%,
+  100% {
+    stroke: var(--tj-pink);
+    stroke-width: 1.2;
+  }
+}
+
+/* The centre line and what the token has travelled. */
 .tj-edge {
   fill: none;
-  stroke: rgba(160, 136, 255, 0.34);
-  stroke-width: 1.2;
+  stroke: rgba(160, 136, 255, 0.55);
+  stroke-width: 0.9;
+  stroke-dasharray: 14 4 2 4;
 }
 .tj-edge-lit,
 .tj-loop-lit {
   fill: none;
   stroke: var(--tj-mint);
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  filter: drop-shadow(0 0 5px rgba(0, 229, 160, 0.7));
+  filter: drop-shadow(0 0 4px rgba(0, 229, 160, 0.7));
   transition: stroke-dashoffset 700ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 .tj-edge-lit[data-on],
@@ -697,14 +850,14 @@
 }
 .tj-loop {
   fill: none;
-  stroke: rgba(255, 92, 138, 0.5);
-  stroke-width: 1.2;
-  stroke-dasharray: 3 6;
+  stroke: rgba(255, 92, 138, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 5;
 }
 .tj-loop-lit {
   stroke: var(--tj-pink);
-  stroke-width: 1.5;
-  filter: drop-shadow(0 0 5px rgba(255, 92, 138, 0.7));
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 4px rgba(255, 92, 138, 0.7));
 }
 .tj-stem {
   stroke: rgba(245, 245, 240, 0.28);
@@ -714,13 +867,13 @@
 .tj-loop-label,
 .tj-verdict {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   letter-spacing: 0.06em;
   fill: var(--tj-pink);
   opacity: 0.85;
 }
 .tj-verdict {
-  font-size: 12.5px;
+  font-size: 12px;
   opacity: 0;
   transition: opacity 300ms ease 450ms;
 }
@@ -731,116 +884,44 @@
   fill: var(--tj-mint);
 }
 
-.tj-node {
-  opacity: 0.62;
-  transition: opacity 400ms ease;
-}
-.tj-node[data-visited],
-.tj-node[data-active] {
-  opacity: 1;
-}
-.tj-halo {
-  opacity: 0.5;
-  transition: opacity 400ms ease;
-}
-.tj-node[data-current] .tj-halo,
-.tj-node[data-active] .tj-halo {
-  opacity: 1;
-}
-.tj-pulse {
+/* Callouts on leader lines. */
+.tj-callout path {
   fill: none;
-  stroke: var(--tj-paper);
-  stroke-width: 1;
-  opacity: 0;
-  transition: opacity 250ms ease;
+  stroke: rgba(245, 245, 240, 0.3);
+  stroke-width: 0.8;
+  transition: stroke 250ms;
 }
-.tj-node[data-active] .tj-pulse {
-  opacity: 0.55;
-}
-.tj-node[data-kind='step'] .tj-pulse {
-  stroke: var(--tj-pink);
-}
-.tj-ring {
-  fill: rgba(10, 10, 15, 0.7);
-  stroke: var(--tj-pink);
-  stroke-width: 1.8;
-}
-.tj-orbit {
-  fill: none;
-  stroke: rgba(160, 136, 255, 0.6);
-  stroke-width: 1;
-}
-.tj-dot {
-  fill: #d9d0ff;
-}
-.tj-node[data-kind='step'] .tj-dot {
-  fill: var(--tj-paper);
-  opacity: 0.75;
-}
-.tj-node[data-kind='source'] .tj-orbit {
-  stroke: rgba(245, 245, 240, 0.45);
-}
-.tj-node[data-kind='source'] .tj-dot {
-  fill: var(--tj-paper);
-}
-.tj-node[data-kind='sink'] .tj-orbit {
-  stroke: rgba(0, 229, 160, 0.6);
-}
-.tj-node[data-kind='sink'] .tj-dot {
-  fill: var(--tj-mint);
-}
-.tj-ring {
-  transition:
-    stroke 300ms ease,
-    filter 300ms ease;
-}
-.tj-node[data-cleared] .tj-ring {
-  stroke: var(--tj-mint);
-  filter: drop-shadow(0 0 4px rgba(0, 229, 160, 0.55));
-}
-.tj-node[data-refused] .tj-ring {
-  stroke-width: 2.4;
-  filter: drop-shadow(0 0 6px rgba(255, 92, 138, 0.9));
-}
-
-/* The gates: a sealed band. What happens inside it is not drawn. */
-.tj-band-body {
-  fill: rgba(6, 6, 10, 0.88);
-}
-.tj-hatch {
-  stroke: rgba(255, 92, 138, 0.09);
-  stroke-width: 1;
-}
-.tj-band-edge {
-  fill: none;
-  stroke: rgba(255, 92, 138, 0.3);
-  stroke-width: 1.2;
-  transition:
-    stroke 400ms ease,
-    filter 400ms ease;
-}
-.tj-band[data-on] .tj-band-edge {
-  stroke: rgba(255, 92, 138, 0.7);
-  filter: drop-shadow(0 0 8px rgba(255, 92, 138, 0.45));
-}
-.tj-band-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  fill: rgba(255, 92, 138, 0.75);
+.tj-callout circle {
+  fill: rgba(245, 245, 240, 0.55);
 }
 .tj-label {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   fill: var(--color-paper-dim);
   transition: fill 250ms;
 }
-.tj-node[data-current] .tj-label,
-.tj-node[data-active] .tj-label {
+.tj-callout[data-active] path {
+  stroke: rgba(245, 245, 240, 0.6);
+}
+.tj-callout[data-active] .tj-label {
   fill: var(--tj-paper);
 }
+.tj-callout[data-current] path {
+  stroke: rgba(0, 229, 160, 0.7);
+}
+.tj-callout[data-current] circle,
+.tj-callout[data-current] .tj-label {
+  fill: var(--tj-mint);
+}
+.tj-callout[data-refused] path {
+  stroke: rgba(255, 92, 138, 0.7);
+}
+.tj-callout[data-refused] circle,
+.tj-callout[data-refused] .tj-label {
+  fill: var(--tj-pink);
+}
+
 .tj-token-ring {
   fill: none;
   stroke: var(--tj-mint);
@@ -850,9 +931,14 @@
   transform-origin: center;
   animation: tj-breathe 2.4s ease-in-out infinite;
 }
+.tj-token-cross {
+  stroke: var(--tj-mint);
+  stroke-width: 1;
+  opacity: 0.7;
+}
 .tj-token-core {
   fill: #eafff7;
-  filter: drop-shadow(0 0 6px var(--tj-mint));
+  filter: drop-shadow(0 0 5px var(--tj-mint));
 }
 @keyframes tj-breathe {
   0%,
@@ -868,17 +954,12 @@
 
 .tj-hit {
   position: absolute;
-  width: 3.25rem;
-  height: 3.25rem;
-  margin: -1.625rem 0 0 -1.625rem;
-  border-radius: 999px;
   background: transparent;
   cursor: pointer;
 }
 .tj-hit:focus-visible {
-  outline: 2px solid var(--color-violet-soft);
-  outline-offset: 0;
-  border-radius: 999px;
+  outline: 1px dashed var(--color-violet-soft);
+  outline-offset: 2px;
 }
 
 .tj-cards {
@@ -1107,8 +1188,18 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tj-token-ring {
+  .tj-token-ring,
+  .tj-node[data-refused] .tj-face,
+  .tj-node[data-refused] .tj-hole {
     animation: none;
+  }
+  .tj-follow,
+  .tj-edge-lit,
+  .tj-loop-lit {
+    transition: none;
+  }
+  .tj-map:hover {
+    --h: 0;
   }
 }
 

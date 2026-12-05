@@ -1,6 +1,7 @@
 ---
 import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import HeroBackground from './HeroBackground.tsx';
+import AsciiOrb from './AsciiOrb.tsx';
 
 const COMPANIES = [
   'AthenaHealth',
@@ -60,12 +61,17 @@ const marquee = [...COMPANIES, ...COMPANIES];
       <span class="inline-block" data-reveal data-reveal-blur style="--i: 14"><span class="font-mono italic text-paper">UI</span>.</span>
     </h1>
 
-    <!-- Supporting line -->
+    <!-- Supporting line, with the ASCII torus beside it on large screens -->
+    <div class="relative">
     <p data-reveal style="--i: 12" class="mt-8 max-w-2xl text-lg leading-relaxed text-paper-dim text-pretty sm:text-xl">
       First engineer at <a href="/work/portfoliopilot" class="text-paper underline decoration-violet/40 underline-offset-4 transition-colors hover:decoration-violet">PortfolioPilot</a>.
       Founding engineer at <a href="/work/intuition-ai" class="text-paper underline decoration-violet/40 underline-offset-4 transition-colors hover:decoration-violet">IntuitionAI</a> (acquired by <a href="/work/intuition-ai" class="text-paper underline decoration-mint/40 underline-offset-4 transition-colors hover:decoration-mint">Domino Data Lab</a>); shipped early at <a href="/work/navya" class="text-paper underline decoration-mint/40 underline-offset-4 transition-colors hover:decoration-mint">Navya</a>, <a href="/work/rippling" class="text-paper underline decoration-pink/40 underline-offset-4 transition-colors hover:decoration-pink">Rippling</a>, <a href="/work/athena" class="text-paper underline decoration-violet/40 underline-offset-4 transition-colors hover:decoration-violet">AthenaHealth</a>.
       Built one of the first ChatGPT plugins. Today I make engineering teams <a href="/ai-native" class="text-paper underline decoration-mint/40 underline-offset-4 transition-colors hover:decoration-mint">AI-native</a>: agents carry whole tickets through the process your company already trusts, and nobody babysits them.
     </p>
+      <div data-reveal style="--i: 13" class="hero-orb pointer-events-none absolute right-0 hidden lg:block">
+        <AsciiOrb client:visible />
+      </div>
+    </div>
 
     <!-- CTAs -->
     <div data-reveal style="--i: 11" class="mt-10 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
@@ -156,3 +162,42 @@ const marquee = [...COMPANIES, ...COMPANIES];
     <span class="mx-auto mt-2 block h-8 w-px animate-pulse bg-gradient-to-b from-paper-muted to-transparent"></span>
   </div>
 </section>
+
+<style is:global>
+  /* Beside the supporting paragraph, as wide as the space it leaves, centred
+     a little above the paragraph so it clears both the CTAs and the headline. */
+  .hero-orb {
+    top: 50%;
+    width: min(26rem, calc(100% - 42rem - 1.25rem));
+    /* translate, not transform: the reveal animation owns transform. */
+    translate: 0 calc(-50% - 2.5rem);
+  }
+  .ascii-orb {
+    position: relative;
+    aspect-ratio: 1 / 0.8;
+    container-type: inline-size;
+    user-select: none;
+  }
+  .ascii-orb-layer {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    /* 100 columns at a 0.6em advance fill the width; 46 rows fill the height. */
+    font-size: calc(100cqw / 60);
+    line-height: calc(60 * 0.8 / 46);
+    font-variant-ligatures: none;
+    white-space: pre;
+  }
+  .ascii-orb-0 {
+    color: rgba(245, 245, 240, 0.32);
+  }
+  .ascii-orb-1 {
+    color: rgba(160, 136, 255, 0.85);
+  }
+  .ascii-orb-2 {
+    color: var(--color-mint);
+    text-shadow: 0 0 8px rgba(0, 229, 160, 0.4);
+  }
+</style>
