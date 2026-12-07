@@ -1,0 +1,81 @@
+---
+layout: ../../layouts/Writing.astro
+title: "The agent that fixes the instance, not the category"
+description: "Why an AI agent fixes the symptom, not the cause: the incentives behind instance fixes and what they look like in a diff."
+publishDate: "2026-12-07"
+pillar: agents
+slug: fixing-the-instance
+tags: ["failure-modes", "debugging", "code-review", "testing"]
+---
+
+Give a coding agent a bug report about one customer, and it will very often fix that one customer. The diff looks reasonable, the test it adds passes, and the reported case now works. When an AI agent fixes the symptom, not the cause, it rarely looks lazy. It looks careful, because it fixed exactly what it was asked to fix.
+
+The problem is that a bug report is a sample. One customer noticed and wrote in. Behind that report is a category: every input that goes through the same broken mechanism. Most of the category didn't write in. A fix that covers the sample and not the category has fixed almost nothing, and the agent's tests won't tell you, because they were written from the sample too.
+
+It is the kind of failure I kept meeting while [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents). This post is about why it happens and how to recognize it. I'm not going to describe what I do about it.
+
+## Why agents fix the instance
+
+It isn't a reasoning failure. The agent is optimizing for the checks it was given, and every check it was given is about the instance.
+
+**The ticket is an instance.** It names one customer, one invoice, one file. The agent's success criterion, stated or not, is "the reported case works".
+
+**The reproduction is an instance.** The agent reproduces the bug with the reported input, which is the right first step. Then the reproduction becomes the test.
+
+**The test is an instance.** A fixture copied from the report passes after the fix, and the agent reads a green test as proof.
+
+**The usual advice pushes the same way.** Keep the diff small. That's good advice. It also rewards the smallest diff that makes the reported case pass, and the smallest such diff is almost always an instance fix.
+
+So the agent is doing what the incentives say. Telling it to "find the root cause" doesn't change the incentives. An agent can name the right mechanism in its analysis and still ship a fix for the one case, because the one case is what its checks measure.
+
+## What an instance fix looks like in a diff
+
+After enough reviews, they fall into five shapes. Each leaves a mark.
+
+- **A special case keyed on the reported value.** A literal from the bug report, sitting in product code. Easy to spot, and rarer than you'd think, because agents know it looks bad. They're better at the other four.
+- **A data patch with no code change.** The reported record is corrected and the ticket closed. Whatever wrote the bad record is still writing them.
+- **A guard at the symptom.** The error surfaced on one screen, so the agent catches it on that screen: a tolerance, a default, a quiet fallback. The wrong value still flows everywhere else.
+- **A fix on one of several paths.** The broken code is reached from three places. The agent fixes the one the report came through.
+- **A test that asserts the example.** One test, with values copied from the ticket. It passes after any of the four fixes above, which is exactly why it proves nothing.
+
+Not every guard is an instance fix. A crude guard at the source that covers every input can be the right first move. What decides it is where the fix sits and what it covers.
+
+## One cent
+
+An invented case. A customer writes in: the PDF of their invoice shows a total one cent higher than the line items add up to. One invoice, one cent.
+
+The agent's first diff did three things. It taught the PDF renderer to tolerate a one-cent difference and show the sum of the lines. It corrected the stored total on that one invoice. And it added a test that rendered that invoice and checked the number.
+
+That is three of the five shapes in one diff. The reported invoice was fixed. The customer would have been happy.
+
+The agent had already named the real mechanism in its own analysis. The total and the line amounts were rounded in two different ways, and with certain discounts the two disagree by a cent. It knew. It still fixed the screen where the complaint came from.
+
+Then someone asked the question the ticket never asks: how many invoices does this mechanism touch? The answer was hundreds, across a large share of customers, going back months. One person had written in.
+
+It got worse on a second look. The tolerance hid the mismatch in the PDF only. The spreadsheet export still showed the stored total. So did the payment charge. The first diff would have left customers charged one amount and shown another, with the evidence neatly hidden on the one screen anyone had complained about.
+
+The second diff fixed the arithmetic at the source, so the lines and the total agree by construction, wherever they're read. The tolerance and the one-off correction were deleted.
+
+That stopped new bad totals. The old ones were still there, and some of those invoices had already been paid. Changing a document a customer has already paid against is not a code decision, and to an agent it looks exactly like one.
+
+## A sample is not the category
+
+The category is defined by the mechanism, not by the report. Nothing in the ticket points at it, so nothing the agent is checked against points at it either.
+
+A fix can be real and correct, stop every new bad record, and leave every old one exactly where it was. The next complaint comes from someone looking at last quarter, and the agent has already reported the bug as fixed.
+
+## What an instance fix costs
+
+- **The ticket closes.** The one person who would have kept complaining is now happy. Nobody else is looking.
+- **The count keeps growing.** Whatever wrote the bad record is still writing them. The fix made it quieter, not smaller.
+- **The evidence goes.** A guard at the symptom hides the mismatch on the one screen where anyone was looking for it.
+- **Stopgaps stay.** A crude guard that makes the symptom go away removes the pressure to do the real fix. It can sit there quietly swallowing the mismatch for months after everyone has forgotten why.
+- **The next report costs more.** It arrives months later, about a bug the tracker says is closed, and by then the bad records have spread into everything that reads them.
+
+## The take
+
+An agent that fixes the instance is doing what its checks reward. The ticket, the reproduction and the test are all about the sample, so the smallest diff that satisfies them fixes only the sample. You can't prompt your way out of that. You have to change what the agent is checked against.
+
+It's a [failure mode](/writing/agent-failure-modes) that gets more expensive as agents get better, because better agents produce instance fixes that look more careful. A report from one customer is a sample. The fix is for everyone the report stands for.
+
+Getting agents to work that way is one part of a system I built and run every day, and it came from reviewing a lot of clean-looking diffs. If you want your engineering to work like this, [see how I think about it](/ai-native) or [take the 3-minute check](/ai-native/check), and then let's talk.
