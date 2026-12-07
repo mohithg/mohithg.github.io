@@ -4,39 +4,15 @@ import { Image } from 'astro:assets';
 import headshot from '../assets/headshot.jpg';
 import { ArrowUpRight } from 'lucide-react';
 import { SITE } from '../lib/site';
+import { person, WEBSITE_ID } from '../lib/schema';
 
 const profileJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
-  dateModified: '2026-05-04T00:00:00+00:00',
-  mainEntity: {
-    '@type': 'Person',
-    name: SITE.name,
-    url: SITE.url,
-    jobTitle: 'AI-native engineering leader',
-    description: SITE.description,
-    image: new URL('/og/about.png', SITE.url).toString(),
-    worksFor: {
-      '@type': 'Organization',
-      name: 'Global Predictions (PortfolioPilot)',
-      url: 'https://portfoliopilot.com',
-    },
-    sameAs: [SITE.github, SITE.linkedin, SITE.codepen, SITE.twitter, ...(SITE.blogEnabled ? [SITE.blog] : [])],
-    knowsAbout: [
-      'Artificial Intelligence',
-      'Large Language Models',
-      'Quantitative finance',
-      'Full-stack engineering',
-      'React',
-      'Python',
-      'TypeScript',
-      'Distributed systems',
-      'Real-time systems',
-      'Kubernetes',
-      'AWS',
-      'Healthcare compliance',
-    ],
-  },
+  url: `${SITE.url}/about`,
+  dateModified: '2026-12-07T00:00:00+00:00',
+  isPartOf: { '@id': WEBSITE_ID },
+  mainEntity: person,
 };
 ---
 

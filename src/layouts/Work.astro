@@ -2,6 +2,7 @@
 import Base from './Base.astro';
 import { ArrowLeft } from 'lucide-react';
 import { SITE } from '../lib/site';
+import { canonicalFor, personRef } from '../lib/schema';
 
 type FM = {
   title: string;
@@ -25,9 +26,9 @@ const accentBg = accent === 'mint' ? 'bg-mint/10' : accent === 'pink' ? 'bg-pink
 // Per-page OG image: derived from the URL slug (e.g. /work/portfoliopilot
 // → /og/portfoliopilot.png). The build-og.mjs script generates one PNG
 // per case study before each `astro build`.
-const slug = Astro.url.pathname.replace(/^\/work\//, '').replace(/\/$/, '');
+const slug = Astro.url.pathname.replace(/^\/work\//, '').replace(/\/$/, '').replace(/\.html$/, '');
 const ogImage = `/og/${slug}.png`;
-const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const canonicalUrl = canonicalFor(Astro.url.pathname);
 
 const articleJsonLd = {
   '@context': 'https://schema.org',
@@ -35,8 +36,8 @@ const articleJsonLd = {
   headline: title,
   description: tagline,
   image: new URL(ogImage, SITE.url).toString(),
-  author: { '@type': 'Person', name: SITE.name, url: SITE.url },
-  publisher: { '@type': 'Person', name: SITE.name, url: SITE.url },
+  author: personRef,
+  publisher: personRef,
   datePublished: '2026-05-02T00:00:00+00:00',
   dateModified: '2026-05-04T00:00:00+00:00',
   mainEntityOfPage: canonicalUrl,
@@ -48,7 +49,7 @@ const breadcrumbJsonLd = {
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: SITE.url },
     { '@type': 'ListItem', position: 2, name: 'Work', item: `${SITE.url}/#work` },
-    { '@type': 'ListItem', position: 3, name: title, item: new URL(Astro.url.pathname, SITE.url).toString() },
+    { '@type': 'ListItem', position: 3, name: title, item: canonicalUrl },
   ],
 };
 ---

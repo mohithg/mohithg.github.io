@@ -11,6 +11,7 @@ import { liveCardLinks } from '../../lib/ai-native/live';
 import { DIMENSIONS, LEVELS } from '../../lib/ai-native/model';
 import { PROOF } from '../../lib/ai-native/proof';
 import { SITE } from '../../lib/site';
+import { personRef } from '../../lib/schema';
 
 const title = 'AI-native engineering';
 const description =
@@ -73,7 +74,7 @@ const jsonLd = {
   description,
   url: `${SITE.url}/ai-native`,
   about: { '@type': 'Thing', name: 'AI-native engineering' },
-  mainEntity: { '@type': 'Person', name: SITE.name, url: SITE.url },
+  mainEntity: personRef,
 };
 ---
 

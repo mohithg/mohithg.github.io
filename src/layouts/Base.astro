@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import ChatWidget from '../components/Chat/ChatWidget.tsx';
 import CommandPalette from '../components/CommandPalette/CommandPalette.tsx';
 import { SITE } from '../lib/site';
+import { canonicalFor } from '../lib/schema';
 
 type Props = {
   title?: string;
@@ -34,7 +35,7 @@ const {
 } = Astro.props;
 
 const fullTitle = title ? `${title}: ${SITE.name}` : `${SITE.name}: ${SITE.tagline}`;
-const url = canonical ?? new URL(Astro.url.pathname, SITE.url).toString();
+const url = canonical ?? canonicalFor(Astro.url.pathname);
 const ogUrl = new URL(image, SITE.url).toString();
 // Note: no JS analytics beacon. The site is behind Cloudflare's orange
 // cloud, so Web Analytics runs in server-side mode (proxy log based).

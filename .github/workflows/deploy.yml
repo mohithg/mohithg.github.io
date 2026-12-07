@@ -57,3 +57,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Tell Bing (and through it ChatGPT search, Copilot and DuckDuckGo),
+      # Yandex and the other IndexNow engines that the site changed, so a new
+      # post or a copy change is picked up in hours rather than weeks. The key
+      # file public/580ba7c07eb00b02921ede87ebf4c2ab.txt proves we own the host. Never fails the deploy.
+      - name: Ping IndexNow
+        continue-on-error: true
+        run: |
+          sleep 30
+          URLS=$(curl -fsS https://mohithg.com/sitemap-0.xml | grep -o '<loc>[^<]*</loc>' | sed 's/<[^>]*>//g' | jq -R . | jq -sc .)
+          jq -n --argjson urls "$URLS" '{host:"mohithg.com",key:"580ba7c07eb00b02921ede87ebf4c2ab",keyLocation:"https://mohithg.com/580ba7c07eb00b02921ede87ebf4c2ab.txt",urlList:$urls}' \
+            | curl -sS -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' --data-binary @-
