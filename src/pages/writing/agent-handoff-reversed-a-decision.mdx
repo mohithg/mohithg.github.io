@@ -1,0 +1,104 @@
+---
+layout: ../../layouts/Writing.astro
+title: "The handoff that reversed a decision made on purpose"
+description: "Why an AI agent forgets decisions in a long task: a note written at the fullest moment, read by a stranger, loses exactly the reasons. And the diff looks like a cleanup."
+publishDate: "2026-12-08"
+pillar: agents
+slug: agent-handoff-reversed-a-decision
+tags: ["context", "coding-agents", "long-running-agents"]
+---
+
+I had a handoff reverse a decision that was made on purpose. Here is a case close to the real one.
+
+A session was fixing an export job. Along the way it found a column in the output that looked unused, and it kept it on purpose. Downstream importers read that file by column position. Remove the column and every field after it shifts one place to the left.
+
+Then the session ran out of context. It wrote a note, stopped, and a fresh session picked up the ticket from the note.
+
+The fresh session saw an unused-looking column, judged it as cruft, and removed it. Nothing in the note warned it off. The diff looked like a cleanup. It would have passed a quick review, because a deleted dead column is exactly what a careful engineer is supposed to produce.
+
+The first session had done the hard part, which was finding out why the odd thing was there. The second one undid it with full confidence.
+
+This is one of the scars behind [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents). It's worth its own post because the cause isn't a bad model or a lazy note. It's built into the moment.
+
+## Every long task hits the wall
+
+A coding agent working a real ticket will fill its context window. A long refactor, a flaky test suite, three rounds of review comments. Each one adds tool output and reasoning until the session is near its limit. Something has to carry the work across, and whatever carries it decides whether the agent finishes the ticket or quietly starts a different one.
+
+The obvious move is a handoff. The session writes down where it is, stops, and a new session starts from what it wrote. On paper that is clean. It's what a person does before a holiday.
+
+In practice, three things go wrong, and they go wrong in a predictable order of cost.
+
+**Facts get re-derived.** The new session doesn't know which files were already read, which hypotheses were ruled out, or that the full suite already passed on the current code. So it re-reads, re-investigates and re-runs. That is waste, and it's the cheap failure.
+
+**Decisions disappear.** A choice made hours earlier, settled and no longer on the agent's mind, never makes it into the note. The new session has to make it again, and it may not make it the same way.
+
+**Deliberate choices get reversed.** This is the expensive one, and it's the export column. The decision made it into the code. The reason didn't make it anywhere.
+
+## The note is written at the worst moment
+
+Look at who writes the note and when.
+
+It's written by the agent at its most saturated moment, about its own history, from memory, in one shot. The agent records what it believes matters right then. That is never quite what turns out to matter. The reason a column stays was settled an hour ago. It's no longer live in the agent's head, so it doesn't feel like news. Nobody puts "I didn't change this" in a status update.
+
+And nobody checks the note. A person handing off to a colleague gets a question back. The agent gets silence, and a fresh session that believes every word.
+
+## The reader is a stranger
+
+The second cause took me longer to see. The session that reads the note is a stranger to the work.
+
+Think of a competent engineer picking up a colleague's half-finished branch from a page of notes. They read the notes. They still ask "why is this here?" about things the notes didn't cover. When nobody answers, they use their own judgment. Their judgment is reasonable, and it's wrong, because it lacks the one fact that made the odd thing correct.
+
+A fresh agent session is that engineer, minus the instinct to ask. It reads the note as the full truth. Whatever the note leaves out doesn't exist for it. And an agent has a strong pull toward tidy code. Hand it something odd with no reason attached and it will fix the oddness. That's not a bug in the model. That's the model doing its job on bad information.
+
+## A summary that reads well loses the work
+
+The tempting fix is a better summary. Ask the model to write a careful one. It will.
+
+Here is the kind of thing it writes. This is an invented session, adding rate limiting to a search API:
+
+```text
+I read the request middleware and the existing auth flow. I added a
+token-bucket limiter backed by the shared cache and put it in the
+middleware chain. Some tests were failing because of a clock issue in a
+fixture, which I fixed. I am now running a load test before opening the PR.
+```
+
+It's accurate. It's readable. It would wreck the next hour.
+
+It tells the story of what happened, and the next session reads a story as the whole truth. The better the prose, the more confident the reader, and the less it notices what's missing.
+
+## The decision without its reason
+
+Stay with the invented session. Say the summary does record the decision: "limiter keyed on API key".
+
+That line is the most dangerous kind, because it looks complete. It's true and it's useless. A later turn runs into a case where keying on IP address would be simpler. It has nothing to weigh against that, so it switches.
+
+The reason was that many clients sit behind one proxy. An IP limit would throttle a whole office at once. The first session worked that out, chose accordingly, and moved on. The second one rediscovers the simpler option and finds it attractive, because it is.
+
+It's the export column again, arriving by a different door. A decision that survives without its reason is a decision waiting to be undone.
+
+## Worse than forgetting
+
+Dropping a reason is one failure. A summary can also add something.
+
+A summarizer will sometimes turn an option the session only considered into one it chose. Or it softens a firm instruction: "do not change the error body, clients parse it" comes back as "be careful with error handling". The new session reads that as fact and acts on it with full confidence.
+
+No test fails. The code compiles. The PR description is fluent. The result looks like success, which is the shape every serious failure in a fleet takes. It's the same lost-context problem from [agent failure modes](/writing/agent-failure-modes), except the agent isn't confused. It's sure.
+
+## Why you won't see it
+
+What makes this one hard is where it shows up.
+
+A reversed decision doesn't look like a bug. It looks like an improvement. Dead code removed. A simpler limiter. The reviewer sees a smaller, cleaner diff and approves it. The breakage lands later and somewhere else: an importer reading the wrong field, an office of users locked out at nine in the morning. By then the session that knew why is long gone, and the one that undid it has no idea it did anything wrong.
+
+No automated check flagged the export column, and none could have. Every check that existed was a check on the code, and the code was fine. What had gone missing was a reason, and no test reads reasons.
+
+I fixed it, and it hasn't happened since.
+
+## The take
+
+Running out of context is a normal event in a long task, not an emergency. The expensive loss isn't the tokens. It's the reasons. A working agent knows why it made the choices it made, and that is exactly the part a note written at the fullest moment leaves out.
+
+So the question was never how full an agent's window is. It's what the agent knows that nobody else wrote down, because that is precisely what its replacement will undo, with a clean diff and full confidence.
+
+How I stopped it is something I'd rather show you than write down, along with the other failures that taught me where the weak points are. If you want agents that can carry a long ticket without forgetting why, [here is how I think about AI-native engineering](/ai-native), and I'm glad to talk.
