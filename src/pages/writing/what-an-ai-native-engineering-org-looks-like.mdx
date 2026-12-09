@@ -1,0 +1,123 @@
+---
+layout: ../../layouts/Writing.astro
+title: "What an AI-native engineering team looks like, day to day"
+description: "What changes in an AI-native engineering team compared with one where everyone has a chat window: who carries the ticket, where knowledge lives, what holds quality, and the walls a team has to get past."
+publishDate: "2026-12-09"
+pillar: agents
+slug: what-an-ai-native-engineering-org-looks-like
+tags: ["orchestration", "ai-native", "engineering-org", "coding-agents"]
+---
+
+Most teams that call themselves an AI-native engineering team mean that every engineer has a chat window and an editor plugin. That is a tooling purchase. The work still moves the way it did before: a person picks up a ticket, holds it in their head, and types until it is done. The AI makes the typing faster.
+
+An AI-native engineering team is organised differently. Agents carry whole tickets. Gates outside the model hold the quality line. People set the rules and handle the exceptions. I have built this, and I run it every day. This post is about what is different about a day inside it.
+
+## The test: who carries the ticket
+
+There is one question that separates the two kinds of team. When a ticket moves from "open" to "PR ready", who held it the whole way?
+
+In a chat-window team, the engineer did. They asked the model for a function, pasted it in, asked again, fixed what broke. The model helped at every step, and the engineer was the loop: the memory, the scheduler, the reviewer and the one who decided it was done.
+
+In an AI-native team, an agent session held it. The session read the ticket, wrote the code, ran the checks and opened the PR. A person wrote the ticket and reviewed the result. In between, they were pulled in only when the agent hit something that needed a human decision.
+
+Everything else in this post follows from making that second version safe.
+
+## The same ticket in two teams
+
+Take a made-up but ordinary ticket: add a per-workspace limit to an export feature, with an error message when the limit is hit.
+
+**In the chat-window team**, an engineer opens the export code and asks the chat how the limit should be stored. The chat does not know the repo, so the engineer pastes in three files and explains the conventions. They get a draft, adapt it, and run the tests. One fails because the repo has a rule about where limits are configured, and the engineer remembers the rule only when the test reminds them. They fix it, write the PR description from memory, and ask a colleague to review. The colleague finds that the error message skips the translation layer. Another round follows.
+
+**In the AI-native team**, the engineer writes the ticket and hands it off. An agent picks it up already knowing how this repo works, including the two rules the first engineer had to be reminded of. It does the work. By the time a person sees a PR, it has survived everything a machine can check.
+
+The engineer sees the ticket twice: once when writing it, once when reviewing the result. In the meantime they wrote other tickets.
+
+The second team did not use a smarter model. It had a system around the model that the first did not, and every piece of it is engineering work.
+
+## Who does what
+
+People do three jobs in this setup.
+
+**They write the brief.** A ticket an agent can carry has a clear goal and a clear edge to its scope. Writing that is harder than writing a ticket for a colleague who will ask you questions in the corridor. It is also most of the product thinking, so the time is not wasted.
+
+**They set the rules.** What an agent may do alone and what waits for a person. What "done" has to mean before anyone believes it. These are decisions, and they belong to people.
+
+**They handle exceptions.** An agent that hits a real ambiguity stops and asks, and a person answers it. A person also makes the final call on the PR.
+
+Agents do the rest. The shift for an engineer is from doing the work to specifying it and judging it. Some people enjoy that. Some miss the typing. Both reactions are reasonable, and a team should talk about it openly.
+
+## Where knowledge lives
+
+In a chat-window team, the knowledge of how the repo works lives in people's heads and gets explained again in every session. Each engineer has their own habits and prompts. Nothing is shared, so nothing compounds.
+
+In an AI-native team, the team's knowledge is written down for agents, once, and kept current. The test is simple: does a new agent session know how this repo works without being told?
+
+"Kept current" is the half teams skip. Stale knowledge is worse than none. An agent follows an out-of-date description of your codebase with full confidence, straight into code that moved months ago.
+
+## What holds quality
+
+A rule in a prompt is a suggestion. The agent follows it on a short task and skips it on a long one, when it is eager and the context is full. So the rules that matter do not live in prompts. They sit outside the model, and they refuse.
+
+I didn't design those gates from a whiteboard. Each one is there because something broke without it. The kinds of thing that break:
+
+- A bug that ships with every check green.
+- A reviewer's morning spent on work that should never have reached them.
+- A ticket marked done that is not done.
+
+What each one checks is the part I bring. What matters here is that none of it trusts the agent to behave. That is also what lets a person review results without re-checking every step.
+
+## How work runs in parallel
+
+Once one ticket can make it through without a person watching, the next limit is the person. One engineer can only follow one terminal. So the work fans out, many tickets at once. The shape of that is in [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents).
+
+Fanning out is where the failures get strange. I have had two sessions overwrite one branch, both reporting success. I have had an agent sit idle for a full day with its results already on disk, waiting politely for something that had already happened. Nothing was red either time.
+
+The engineer's day changes shape. They start several tickets in the morning and spend the rest of the day answering questions and reviewing results, not keystrokes.
+
+## What it reaches beyond code
+
+When code moves at agent speed, everything around it becomes the queue: QA, support, experiments, data checks. The work waits for a person to notice it.
+
+I run agents on QA for my own PRs. The rest is where this is heading: the agent sees the work first, and a person gets a decision to make, with what the agent found attached.
+
+This is where clear lines matter most. A team might, for example, let an agent draft a reply to a customer but require a person to send it. Where each line sits is a rule, and people set it.
+
+## Tradeoffs
+
+**The setup is real engineering.** The system around the agents is something someone has to build and maintain. It competes with product work for the same people.
+
+**Tickets must be written properly.** A vague ticket that a senior engineer could rescue produces a confident, wrong PR from an agent. The cost of unclear thinking moves to the front.
+
+**Review becomes the bottleneck.** Agents produce PRs faster than people can read them. The gates reduce what a person must check, and they do not remove the person.
+
+**The bill is not where you expect.** When I modeled mine, the biggest line was agents waiting, not agents writing code.
+
+## Failure modes
+
+**Fleet before gates.** A team runs many sessions in parallel with nothing holding the quality line. The output is a large pile of plausible PRs and a review queue nobody trusts.
+
+**Gates in the prompt.** The rules exist, in a file the model reads once. They hold in the demo and fail in the long session.
+
+**Knowledge that rots.** It was written once and never updated. Agents follow it precisely into code that moved.
+
+**People rubber-stamp.** The PR arrives green, and the reviewer stops reading. The gates check what a machine can check. Product judgment is still the person's job.
+
+**One person holds it all.** The system lives in one engineer's setup. It has to be in the repo, shared, and owned by the team.
+
+## The walls between here and there
+
+A team cannot skip to the end. Each stage stands on the one before it, and each has a wall a team has to get over to reach the next:
+
+- **Give the AI a whole task, not a line.**
+- **Write it down once.**
+- **Take the rules out of the prompt.**
+- **Let the work outlive the session.**
+- **Give agents the rest of the company's work.**
+
+Every wall looks obvious written down. Getting over the first four took me months, and almost every failure in this post came from there.
+
+## The take
+
+An AI-native engineering team is not a team with better models or more licences. It's a team that stopped being the loop. The next model will not do that for you. It will only make the gap wider between the teams that did the engineering and the teams still pasting into a chat window.
+
+I built this one wall at a time, and most of what I know about it came from what broke between them. If you want to know which wall your team is standing at, [here is how I think about it](/ai-native), [the three-minute check](/ai-native/check) will tell you, and then let's talk.
