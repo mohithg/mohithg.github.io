@@ -1,0 +1,124 @@
+---
+layout: ../../layouts/Writing.astro
+title: "The six levels of AI-native engineering: a maturity model with walls"
+description: "An AI-native maturity model for engineering teams: six levels from autocomplete to company OS, the wall between each pair, and why your weakest dimension sets your level."
+publishDate: "2026-12-10"
+pillar: agents
+slug: six-levels-of-ai-native-engineering
+tags: ["orchestration", "maturity-model", "coding-agents", "engineering-teams"]
+---
+
+import FlowChart from '../../components/FlowChart.astro';
+
+Most talk about AI-native engineering treats it as a switch: a team "uses AI" or it does not. That hides the useful question: what does the team have to build next? A maturity model should answer that, and it should be hard to flatter.
+
+This is the model I use. It has six levels, and between them, walls. A wall is the one thing a team has to get over before the next level holds. [What an AI-native engineering team looks like](/writing/what-an-ai-native-engineering-org-looks-like) describes the far end. This post is the ladder: what each level looks like, the move that gets you out, and the failure that keeps teams there.
+
+## The model
+
+| Level | Name | One line | You are here if |
+|---|---|---|---|
+| L0 | Autocomplete | AI finishes the line you are typing. | AI lives in the editor; nobody hands it a task. |
+| L1 | Chat on the side | Engineers paste code into a chat and paste answers back. | Each engineer has their own habits; nothing is shared. |
+| L2 | Codified | The team's knowledge is written down for agents, once, and kept current. | A new agent session knows how this repo works without being told. |
+| L3 | Gated | Agents carry whole tickets, and your rules hold the quality line from outside the model. | An agent in a hurry cannot skip the rules your team cares about. |
+| L4 | Fleet | Many agent sessions run at once, without colliding, and they survive crashes on their own. | You start more tickets before lunch than you could type in a week, and review results, not keystrokes. |
+| L5 | Company OS | Agents run work beyond code: QA, support triage, experiments, data checks, release. People set rules and handle exceptions. | Non-engineering work arrives at agents first and at people as decisions. |
+
+Five walls stand between the six levels. Read the chart from the bottom.
+
+<FlowChart
+  title="Flowchart: the climb from L0 Autocomplete to L5 Company OS, with the wall between each pair of levels as the edge label"
+  caption="Read it from the bottom. Each edge is a wall a team has to get over before the level above it holds."
+  nodes={[
+    { id: 'l5', label: 'L5\nCompany OS', col: 0, row: 0, kind: 'done' },
+    { id: 'l4', label: 'L4\nFleet', col: 0, row: 1, kind: 'agent' },
+    { id: 'l3', label: 'L3\nGated', col: 0, row: 2, kind: 'gate' },
+    { id: 'l2', label: 'L2\nCodified', col: 0, row: 3, kind: 'step' },
+    { id: 'l1', label: 'L1\nChat on the side', col: 0, row: 4, kind: 'step' },
+    { id: 'l0', label: 'L0\nAutocomplete', col: 0, row: 5, kind: 'step' },
+  ]}
+  edges={[
+    { from: 'l0', to: 'l1', label: 'give the AI a whole task, not a line' },
+    { from: 'l1', to: 'l2', label: 'write it down once' },
+    { from: 'l2', to: 'l3', label: 'take the rules out of the prompt' },
+    { from: 'l3', to: 'l4', label: 'let the work outlive the session' },
+    { from: 'l4', to: 'l5', label: "give agents the rest of the company's work" },
+  ]}
+/>
+
+Each wall is something you build, not a tool you buy. The first is the smallest, and teams still stall at it.
+
+## L0: Autocomplete
+
+**What it looks like.** The engineer still decides what to write and in what order. Nobody hands the AI a task, so nobody learns what it does with one.
+
+**The move.** Give the AI a whole task, not a line. Pick one small, real ticket, describe it in full, and let an agent take it to a pull request. Then write down everything you had to tell it. That list is where the next level starts.
+
+**What keeps teams here.** The first whole task goes badly, and the team concludes the model is not good enough. Usually it lacked what a new hire would also lack. The team took a context problem for a capability problem.
+
+## L1: Chat on the side
+
+**What it looks like.** Some engineers are very good at the chat. Each has private prompts and workarounds. Nothing is shared, so the team's skill leaves when people do.
+
+**The move.** Write it down once. Whatever engineers keep pasting into chats belongs in the repo, where every agent session reads it, not in one person's prompt history.
+
+**What keeps teams here.** Writing it down feels like documentation, and documentation always loses to the next ticket. Or someone writes all of it down in one file, and the three rules that matter get lost in it.
+
+## L2: Codified
+
+**What it looks like.** A new agent session knows how this repo works without being told. It finds the conventions, runs the right commands, and follows the team's procedures because they are written down. The work is mostly right.
+
+**The move.** Take the rules out of the prompt. A written rule is read once, by the same model that later decides whether it applies. Under a long context or an eager plan, it gets skipped. The rules you cannot lose have to hold outside the model, somewhere it cannot talk its way past.
+
+**What keeps teams here.** Mostly right is comfortable. When an agent breaks a rule, the team adds a line in capital letters, and that works for a week. The file grows, each rule gets less attention, and the human reviewer becomes the only gate. The team decides agents do not scale.
+
+## L3: Gated
+
+**What it looks like.** Agents carry whole tickets, and an agent in a hurry cannot skip the rules the team cares about. A confident "done" that isn't gets stopped before it reaches a person, not in a person's review. An engineer still reads the PR, as the last check and not the first.
+
+**The move.** Let the work outlive the session. One gated agent works because a person is holding everything the session isn't. Run several and sessions die, taking whatever lived only inside them. I have watched [a handoff reverse a decision made on purpose](/writing/agent-handoff-reversed-a-decision), and [an answer land in a session that had forgotten the question](/writing/why-agents-cant-just-chat). Both were this wall.
+
+**What keeps teams here.** Parallelism looks like a tooling purchase, so teams buy it and open more terminals. Now a person is the scheduler and the crash recovery, three sessions feel like more work than one, and the team decides parallel agents are hype.
+
+## L4: Fleet
+
+**What it looks like.** Sessions run at once without colliding, and a crash loses nothing. What broke on the way there is in [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents).
+
+**The move.** Give agents the rest of the company's work. Code is now the fast part, and everything around it still waits in a human queue: QA, support triage, experiments, data checks, release. What made code safe to hand over carries over.
+
+**What keeps teams here.** Ownership. The work beyond code belongs to other teams, with their own tools and their own idea of risk. An agent that replies to a customer needs a tighter line than one that opens a PR. Teams stall when the fleet stays an engineering project.
+
+## L5: Company OS
+
+**What it looks like.** Non-engineering work arrives at agents first and at people as decisions. L5 has no wall after it.
+
+**The move.** There is no next level. The work becomes holding the line by pruning. Knowledge nobody uses, and facts that stopped being true, cost more than they save. Permissions need re-checking as agents gain reach.
+
+**What goes wrong here.** Drift. Gates that never refuse anything stop being read. Rules written for last year's models outlive their reason. A team that stops maintaining the lower levels is at L5 in name only.
+
+## Why the weakest dimension caps you
+
+A level is a claim about the whole system, but a team is never evenly built. So the [check](/ai-native/check) does not ask for a level. It scores six dimensions from scenario questions: knowledge, gates, parallelism, autonomy, reach and control. Your level starts as the average of the six, rounded down. Then one rule applies: it cannot be more than one above your weakest dimension.
+
+Take a made-up team. They have a good rules file and their conventions written down, so knowledge sits at L2. They bought an orchestration tool and run many sessions at once, so parallelism is L4. Autonomy and control score L4 too, and reach L3. Their only gate is a human reading every PR, which puts gates at L1. The average is L3, and it would send them shopping for more parallelism. The cap is one above L1, so the check says L2, and it says why: gates.
+
+That matches their week. Many ungated sessions produce many plausible PRs, each needing a careful human read. The parallelism produces review debt, not finished work.
+
+The same holds for every pair. Autonomy without control is an agent that runs all night with permissions nobody reviewed. Reach without knowledge is a support agent guessing at policy. Parallelism with nothing that outlives a session is a dozen sessions and no way to know what is true. The weakest sets how much of the rest you can use.
+
+The cap is one above the weakest, not equal to it, because uneven building is fine. One level ahead is how the next wall gets scouted. Three ahead is something the rest cannot carry. The cap is harsh on purpose: a model that flatters changes nothing anyone builds next.
+
+## How teams misuse it
+
+**Self-rating.** Asked "what level are you", most teams answer with their best engineer's best week. Scenario questions are harder to game: what has happened before a human sees the PR, what happens when main breaks at night.
+
+**Skipping a wall.** The common skip is from L2 straight to fleet tooling, past the gates. It produces the team in the worked example.
+
+## The take
+
+The levels are less important than the walls. Each wall names one thing to get over, in an order that works: hand over whole tasks, write the knowledge down, take the rules out of the prompt, let the work outlive the session, then widen the work. Skip one and the level above it does not hold, whatever tooling sits on top.
+
+Find your weakest dimension before you fund your strongest. The [check](/ai-native/check) takes a few minutes and tells you which one it is.
+
+Four of these walls I have been over, and each one cost me something first. I'm partway over the fifth. Getting a team over its next wall without paying the same price is what I do. If that's where you are, [here is the full ladder](/ai-native), and then let's talk.
