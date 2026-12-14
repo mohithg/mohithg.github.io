@@ -30,6 +30,23 @@ const FILE_FIRST_AGENTS = /(?:wget|python-requests|python-urllib|libwww-perl|go-
 
 const CACHE_CONTROL = 'public, max-age=300, s-maxage=3600';
 
+/**
+ * The one URL for every page has no extension and no trailing slash. That is
+ * what the sitemap, the canonicals and every internal link use.
+ *
+ * GitHub Pages still answers `/about.html` (with a canonical pointing at
+ * `/about`) and 404s on `/about/`. Old links, shares and guesses for both
+ * forms reach Google anyway, and both clutter Search Console. A 301 to the
+ * clean URL settles them for good. Returns null when the path is already clean.
+ */
+export function cleanPath(pathname) {
+  let p = pathname;
+  if (p.endsWith('.html')) p = p.slice(0, -'.html'.length);
+  if (p === '/index' || p.endsWith('/index')) p = p.slice(0, -'index'.length);
+  if (p.length > 1) p = p.replace(/\/+$/, '') || '/';
+  return p === pathname ? null : p;
+}
+
 function isTerminal(ua) {
   return TERMINAL_AGENTS.test(ua);
 }
@@ -57,6 +74,8 @@ export default {
 
     const ua = request.headers.get('user-agent') || '';
     const terminal = isTerminal(ua);
+    const readOnly = request.method === 'GET' || request.method === 'HEAD';
+    const clean = readOnly ? cleanPath(url.pathname) : null;
 
     // Plain http.
     //
@@ -73,7 +92,14 @@ export default {
       }
       const secure = new URL(url);
       secure.protocol = 'https:';
+      if (clean) secure.pathname = clean;
       return Response.redirect(secure.toString(), 301);
+    }
+
+    if (clean) {
+      const target = new URL(url);
+      target.pathname = clean;
+      return Response.redirect(target.toString(), 301);
     }
 
     // Root path only. Anything else is none of this worker's business.
