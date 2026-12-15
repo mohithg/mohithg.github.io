@@ -1,0 +1,82 @@
+---
+layout: ../../layouts/Writing.astro
+title: "An agent sat idle for a day with its results on disk"
+description: "Why a background AI agent stalls without anyone noticing: waiting and stuck look the same from outside, a lost notice looks like a quiet afternoon, and the obvious ways to notice fail politely too."
+publishDate: "2026-12-15"
+pillar: agents
+slug: agent-idle-for-a-day
+tags: ["recovery", "monitoring", "multi-agent", "coding-agents"]
+---
+
+A session started a long run and went idle to wait for it. That is exactly what a waiting agent should do. A model that keeps checking burns tokens to learn "not yet", so it stops and waits to be told.
+
+The run finished. The notice that should have woken the session never arrived.
+
+The session sat idle for a full day with every result it needed already on disk. Nothing had crashed. Nothing was red. No alert fired, because nothing had failed. It just waited, politely, and the day was gone.
+
+I mentioned this in [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents) in one paragraph. It deserves more than that, because it is the most expensive kind of failure a fleet has: the kind that produces no signal at all.
+
+## Waiting and stuck look the same
+
+From outside, an agent that is waiting and an agent that is stuck are identical. Both are idle. Both have open work. Both look fine on any dashboard that measures errors.
+
+That is the trap. If you watch background agents only through the notifications they expect, a stall is invisible until a person happens to look. And a person running many agents is, by design, not looking at any one of them.
+
+The better your agents are at going idle, the worse this gets. A polling agent is at least visibly busy. An agent that waits properly gives you nothing to distinguish "about to be woken" from "forgotten".
+
+## A lost notice looks like a quiet afternoon
+
+Notices get lost. That isn't a bug in any one component. It's what notices do.
+
+A process restarts and drops what it was holding. A delivery fails once and nobody retries it. The session is busy with something else at the wrong moment and the message slides past. Each of these is rare. Across a fleet running all day, rare happens every week.
+
+And when one goes missing, nothing looks wrong. A lost wakeup looks exactly like a quiet afternoon. You see a session that is waiting, and you have no reason to doubt it is waiting for something that hasn't happened yet.
+
+Errors are loud. Absence is silent. Every monitoring habit an engineering team has is built for the loud kind.
+
+## Why a stall spreads
+
+A single stalled session isn't a disaster on its own. What makes it expensive is what stacks up behind it.
+
+In a fleet, work depends on other work. Whatever is downstream of a stalled session waits too, and it can't see the stall either, because "waiting on something upstream" is also what normal looks like.
+
+So a stall doesn't stay in one session. It spreads quietly through everything that depends on it, and every piece of it looks like patience.
+
+## The obvious fixes fail politely too
+
+The first instinct is to have something check whether the agent is making progress. The obvious versions of that fail in the same polite way the original did.
+
+**"Something changed" is not progress.** The natural definition of progress is that something moved. It's useless. A test run that prints a heartbeat changes its log every minute. An install hung on a network call keeps touching its cache. I had a checker that counted any change as progress. It reported a healthy, hard-working session for a whole day while nothing finished. It was worse than no checker, because it gave me a reason to stop looking.
+
+**"Still working on it" is not progress either.** An agent that says it is busy, every so often, is a stalled agent with good manners. Its own updates are the last thing to trust, because it believes them.
+
+**A nudge can be acknowledged and ignored.** Detect the stall correctly, tell the agent, and it may wake up, reply "thanks, I'll look after the checks finish", and end its turn without opening anything. From outside, the agent has now seen the results. Whatever told it goes quiet. The results sit there for hours, with something on duty the whole time.
+
+Nothing malfunctions in any of these. Every party is polite, every check is satisfied, and the work is exactly as stuck as before.
+
+## The helpful prod that started a second run
+
+There is one more way it goes wrong. Something notices the stall and says so. The agent takes that as a fresh request and redoes the step it already finished. Now the stall is fixed, and you have a duplicate run, a second set of results, and an agent that isn't sure which ones are real.
+
+A language model takes everything said to it as meaning something. That's the same generosity I wrote about in [why agents can't just chat](/writing/why-agents-cant-just-chat). It doesn't stop being true when the message comes from something that was only trying to help.
+
+## The shape of the failure
+
+Put together, the pattern is always the same:
+
+- the agent did the right thing;
+- something outside it dropped a message;
+- nothing failed, so nothing alerted;
+- every check you add can be satisfied without the work moving.
+
+That last line is the hard part. It's easy to build something that notices an idle agent. It's hard to build something that can't be fooled by an agent that looks busy, sounds busy, or says it's on it.
+
+I fixed it. I haven't lost a day to a quiet agent since.
+
+## The take
+
+Idle is the right state for an agent waiting on the world. Idle is also indistinguishable from stuck. Any fleet that runs agents in the background will eventually have one sit on finished work while every light stays green.
+
+The question isn't whether your notices will get lost. They will. It's whether anything will tell a waiting agent from a forgotten one before a day has gone, without being talked out of it by an agent that sounds fine.
+
+That difference is a large part of what I've built, and it came from paying for it once. If your agents run in the background and you've ever wondered what one of them is actually doing, [here is how I think about it](/ai-native) or [take the 3-minute check](/ai-native/check), and then let's talk.

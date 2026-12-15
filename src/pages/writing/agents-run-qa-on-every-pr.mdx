@@ -1,0 +1,97 @@
+---
+layout: ../../layouts/Writing.astro
+title: "An AI agent that runs QA on every pull request"
+description: "AI agent QA testing for pull requests: what an agent clicking through the real app finds that the author's tests never will, and what makes its verdict worth trusting."
+publishDate: "2026-12-15"
+pillar: agents
+slug: agents-run-qa-on-every-pr
+tags: ["reach", "qa", "testing", "pull-requests"]
+---
+
+Unit tests tell you the code does what the author thought it should. They do not tell you that the button is on the page, that the list refreshes after the click, or that the screen next door still works. Somebody has to open the app and use it. On most teams that somebody is a reviewer with ten minutes, so it happens on some PRs and gets skipped on the rest.
+
+An agent can do that click-through on every pull request. It brings the app up, drives the real UI with a browser, exercises the change and the screens around it, and reports what it saw.
+
+That sentence is easy to write and hard to make trustworthy. This post is about the hard part. It builds on [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents) and opens a set of posts about agents doing work that is not code. In [the six levels](/writing/six-levels-of-ai-native-engineering), that work is the top level.
+
+## What it finds that tests can't
+
+The best argument is an example. This one is invented.
+
+The ticket: "Let users archive a project. Archived projects leave the project list and can be restored from an Archived tab." The diff adds an archive endpoint and a row menu item, and it adds a filter to the list query.
+
+The author's tests cover the list query. They pass. The archive works. The Archived tab works. Restore works.
+
+But the search page and the sidebar count each read projects through their own queries. The ticket mentions neither. An agent clicking through the real app would find that search still returns the archived project, and the sidebar count never moves. Two bugs, both on screens the ticket did not name.
+
+That's the whole case for this agent. The bugs that reach users live in the neighbours, because nobody was thinking about them. The author tested what the ticket said. The ticket never said "and don't break search".
+
+## "Test this PR" gets you a screenshot
+
+A QA agent told to "test this PR" will log in, look at the home page and report a pass. What it checked is that the app does what the diff makes it do, and that is true by construction. Knowing where else to look is where the judgment is. Mine got better every time a run taught me something, and that accumulated judgment is most of what separates a useful QA agent from a screenshot generator.
+
+## The author sees what it meant to build
+
+The agent that wrote the code knows what it meant to build. When it tests, it follows the path it had in mind while coding, and that path works because the code was written for it. It reads screenshots with the same expectations: it sees the new menu item and stops looking.
+
+The author is under pressure to be done, and a pressured author finds what it hoped to find.
+
+## Two runs, one app
+
+Two QA runs that share an app instance will corrupt each other. One archives a record while the other is counting rows. Both report findings, and neither finding is real.
+
+So every run needs its own copy of the app. None of that is new.
+
+The hard part is that these copies are expensive. A built app plus a browser is one of the heaviest things an agent runs. Once copies are scarce, you need answers for when they run out and when a run dies holding one. The wrong answers produce findings that look real and are not.
+
+## A pass is a claim
+
+"QA passed" is a claim. A reviewer cannot check a claim without redoing the work, and then the agent saved nobody any time.
+
+So a pass has to be something a person can check in a minute, without redoing the work. That is how a wrong pass gets caught.
+
+I've learned what a pass is worth the hard way. A PR of mine merged while its QA run was still going. The run finished afterwards, and it had found a bug. Everything had looked green.
+
+## Crying wolf
+
+A QA agent that cries wolf gets ignored, and then it is worse than nothing, because people think QA happened.
+
+Most of my work on this went here, not into the clicking. A broken environment looks exactly like a broken product from inside a browser. A flaky check looks like a real failure. Every one of those confusions is a false finding, and every false finding teaches a reviewer to scroll past the next one.
+
+## Cost
+
+A browser run is the slowest, most expensive thing an agent does on a PR. The app has to be built before the first click, and every page costs tokens.
+
+The cost to compare against is a person doing the same click-through on every PR. On most teams the real comparison is nobody doing it.
+
+## Where a person stays in the loop
+
+People decide what the product must never break. An agent can find a bug. It can't tell you which ones you can live with.
+
+People judge what the agent judges badly: whether a new screen feels right, whether an animation is too slow, whether the feature should exist in this form. The screenshots are already there when they do.
+
+People merge. QA is one input to that decision.
+
+## Tradeoffs
+
+**It finds what it can see.** A browser agent catches broken flows and wrong data on screen. It does not catch a slow query on production-size data or a race under load. It adds to tests and does not replace them.
+
+**Seed data needs upkeep.** The data each run starts from has to cover the states your product has. Data with no archived projects cannot test the Archived tab. Somebody has to own it.
+
+**It lengthens the path to ready.** Build, run and report take longer than CI alone. That is acceptable when the result arrives before a human reviewer does.
+
+## Failure modes
+
+**The shallow pass.** The agent loads the page, sees no error and passes. From outside it is identical to a real one.
+
+**Testing the wrong build.** The environment serves something stale, the agent tests yesterday's code and passes it. Everything looks green.
+
+**Screenshots nobody could read.** A screenshot of the wrong moment or the wrong viewport proves nothing, and a reviewer who meets three of them stops opening the rest.
+
+**Findings that pile up.** Findings that are neither fixed nor dismissed turn the PR into noise, and the next real one gets scrolled past.
+
+## The take
+
+Manual QA is the first check a team drops when it is busy, and agents writing code make a team busier. An agent with its own copy of the app and a browser can do that check on every PR. A pass has to be something a person can check in a minute. The pass rate tells you little. The real test is whether reviewers read what it found and act on it.
+
+I run this on my own PRs, and the parts that make it worth trusting came from runs that got it wrong. If you want QA that happens on every PR instead of the ones a reviewer had time for, [here is how I think about the whole system](/ai-native), and I'm happy to talk it through.
