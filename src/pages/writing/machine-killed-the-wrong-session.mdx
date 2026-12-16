@@ -1,0 +1,85 @@
+---
+layout: ../../layouts/Writing.astro
+title: "The day the machine killed the one session I couldn't lose"
+description: "Why AI agents running out of memory take down the wrong session: the kernel kills the biggest process, and in a fleet of agents that is the one doing no heavy work at all."
+publishDate: "2026-12-16"
+pillar: agents
+slug: machine-killed-the-wrong-session
+tags: ["recovery", "infrastructure", "linux", "coding-agents"]
+---
+
+Run a dozen coding agent sessions on one machine and memory is the first resource to run out. Each session runs builds, type checks, test suites and sometimes a headless browser. On a bad afternoon they all do it at once, and the kernel picks a victim.
+
+Mine once picked the one session I couldn't lose. It wasn't running a build. It wasn't running tests. It was doing almost nothing, and that is exactly why it died.
+
+The sessions that caused the pressure kept going. They finished their checks and waited. Nothing looked broken from inside any one of them, and the one I couldn't lose was gone.
+
+That's one of the scars behind [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents). This post is about why it happens, and why the obvious response makes it worse.
+
+## Who the kernel kills
+
+Any Linux engineer knows the rough rule. When the machine is out of memory, the kernel scores individual processes and kills the biggest one. On a server running one large service, that rule is reasonable. The biggest process is usually the one causing the trouble.
+
+In a fleet of agents, it's backwards.
+
+A test suite or a type check spreads its memory across many worker processes. None of them looks large on its own. Together they are what filled the machine. Meanwhile, a session that has held one long conversation for hours is a single process with a lot of history in it. It's doing no heavy work at all. It's just big.
+
+So when memory runs out, the largest single process in the room is the quiet one. The kernel does exactly what it was designed to do, and kills the wrong thing with total confidence.
+
+## The stampede
+
+What tipped the machine over wasn't one runaway session. It was ordinary work, all at the same time.
+
+A full type check, a full test suite and a full build are each fine alone. Several sessions reaching for them in the same few minutes is the incident. Agents don't stagger their work the way a team of people does by accident, with lunch and meetings and context switches. They all reach the "now run everything" step on their own schedule, and on a busy afternoon those schedules line up.
+
+Much of the pressure came from tooling built for one person's fast feedback loop. Nobody had ever asked what that tooling costs when the person at the keyboard is replaced by twelve of them.
+
+## Nothing said anything was wrong
+
+The worst part wasn't the kill. It was the silence after it.
+
+Every surviving session was healthy. Each one finished what it was doing and waited for whatever came next. From inside any single session, the world was fine.
+
+What was gone was the one session I couldn't lose. Work that should have moved on sat still. It's the same shape as [the agent that sat idle for a day](/writing/agent-idle-for-a-day): no error, no red, just a quiet system that has stopped making progress and has no way to say so.
+
+A crash you can see is a bad afternoon. A crash that leaves everything looking healthy is how you lose a day.
+
+## The obvious response makes it worse
+
+The instinct is to put a memory limit on every session. Per-process limits are common knowledge, and they do stop one session from taking down the machine.
+
+But a session that dies inside a limit is now a session that dies, often. And agents handle their own deaths badly.
+
+**It retries the thing that killed it.** A session hits its limit and sees a command that was killed. It does what any reasonable reader of that output does: it runs the command again. Then again. Without something else changing, that's a loop, and each pass costs a build's worth of time.
+
+**It comes back and doesn't know it died.** From the session's own point of view, it ran a command and then, with no gap at all, a new turn began. Left alone, it assumes the world is how it left it. That is false in several specific ways.
+
+## What a session wrongly believes when it comes back
+
+Bring a session back after a crash and it will confidently believe things that stopped being true. Three of them come up over and over.
+
+**It waits for a run that died with it.** It started a background job before it went down. It sits waiting for that job to report back. The job was killed in the same moment it was. Nothing is ever going to report.
+
+**It trusts a half-written workspace.** A killed command can leave files half-written. The session trusts what it finds, and spends its afternoon working around errors that have nothing to do with its ticket.
+
+**It walks straight back into the wall.** It goes back to the exact step that killed it, at the exact same size, and dies again.
+
+None of these is a bad model. Each one is a reasonable agent reasoning from a world that changed underneath it while it wasn't there. And a fresh session started from scratch has its own way of going wrong: it can [undo a decision made on purpose](/writing/agent-handoff-reversed-a-decision), because the reasons didn't come with it.
+
+So "just restart it" isn't an answer, and neither is "just start a new one".
+
+## Why this is a fleet problem
+
+None of this happens with one engineer and one agent. One session on a laptop never fills the machine. If it did, the engineer would notice, swear, and close something.
+
+It happens because a fleet is a dozen sessions each doing exactly what one engineer would do, at once, on shared hardware, with nobody watching any single one. Memory pressure isn't a rare accident there. It's the normal result of the fleet working as intended. Every out-of-memory event is a routine failure, and routine failures need routine answers.
+
+The kill itself takes a second. What it costs depends entirely on what the fleet does next.
+
+I fixed it, and it hasn't happened since.
+
+## The take
+
+The kernel will always kill the biggest process. In a fleet of agents, that is the quiet one you can't afford to lose. The sessions doing the damage will survive it, report success, and wait politely for something that isn't coming.
+
+Any engineer can put a memory limit on a process. The months went into everything after that, and every piece of it came from an afternoon like this one. That's the kind of thing I bring to a team. If your agents share hardware and you've never had this afternoon yet, [here's how I think about it](/ai-native), and let's talk before you do.
