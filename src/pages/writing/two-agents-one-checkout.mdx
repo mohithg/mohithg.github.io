@@ -1,0 +1,85 @@
+---
+layout: ../../layouts/Writing.astro
+title: "Two coding agents, one checkout: why following the rules isn't enough"
+description: "What goes wrong when multiple coding agents share one repository checkout: each one follows the rules from where it stands, and the shared directory is the bug. Then the quieter failures that start once you separate them."
+publishDate: "2026-12-18"
+pillar: agents
+slug: two-agents-one-checkout
+tags: ["git", "multi-agent", "coding-agents", "failure-modes"]
+---
+
+import SequenceChart from '../../components/SequenceChart.astro';
+
+Put two coding agents in one checkout of the same repository and give them a rule: only touch the files your ticket needs. It sounds like enough. Engineers share repositories all day without stepping on each other.
+
+It isn't enough, and the reason is worth understanding, because it isn't carelessness. Each agent follows the rule correctly from where it stands. The directory is the bug.
+
+This post is about that failure, and about the quieter ones that start once you give each agent a checkout of its own. It's one corner of [running a fleet of coding agents](/writing/running-a-fleet-of-coding-agents).
+
+## What goes wrong in a shared checkout
+
+A person with two tasks in one checkout switches between them: stash, change branch, work, change back. Two agents in one checkout don't switch. They run at the same time, and neither can see what the other is doing. Every failure here is a version of that.
+
+- **Half-applied edits break the other agent's build.** Agent A is midway through renaming a function across six files. Agent B runs the test suite and gets a compile error in a file it never touched. B then "fixes" it.
+- **A branch switch moves the floor.** Agent B needs a different branch and switches to it. Every file in the directory changes under Agent A, which is mid-edit and holding a picture of files that are no longer on disk.
+- **Commits sweep up the neighbour's work.** An agent that commits everything modified in the directory commits the other agent's unfinished changes too, on the wrong branch.
+- **Formatters run wide.** One agent formats the whole project. The other agent's next edit fails, because the text it was about to change has been rewritten.
+- **Lock contention.** Two git commands run at once, and one dies on a lock held by the other. Agents respond to that error creatively.
+
+<SequenceChart
+  title="Sequence: two coding agents share one checkout, one switches branch mid-edit, and the other's build fails on files it did not change"
+  caption="Neither agent did anything wrong by its own lights. The shared directory is the bug."
+  participants={['Agent A', 'Shared checkout', 'Agent B']}
+  steps={[
+    { from: 'Agent A', to: 'Shared checkout', label: 'edit 3 of 6 files' },
+    { from: 'Agent B', to: 'Shared checkout', label: 'switch branch' },
+    { note: 'A\'s edits now sit on B\'s branch', over: ['Shared checkout'] },
+    { from: 'Agent A', to: 'Shared checkout', label: 'edit file 4' },
+    { from: 'Shared checkout', to: 'Agent A', label: 'old text not found', dashed: true },
+    { from: 'Agent B', to: 'Shared checkout', label: 'run tests' },
+    { from: 'Shared checkout', to: 'Agent B', label: 'compile error, A\'s file', dashed: true },
+    { from: 'Agent B', to: 'Shared checkout', label: '"fix" A\'s rename' },
+  ]}
+/>
+
+## Why tightening the rule doesn't help
+
+The natural response is a stricter rule. Don't touch other files. Don't switch branches. Commit only what you changed. Each version holds for a while and then breaks in a new way.
+
+Look at what B actually did. It didn't touch A's files on purpose. It touched a broken file that was blocking its own tests, which is exactly what a diligent engineer would do. No agent was being careless. A working directory is shared state with no locking, and the rule asks each agent to coordinate around something it can't see.
+
+A rule has to be remembered by every agent on every turn, and it fails silently when it isn't. A separate directory can't be forgotten. Isolation is cheaper than discipline.
+
+Giving each agent its own checkout is old git. Any engineer can set it up in a minute. It's also where the second list of failures starts, and that list is quieter than the first.
+
+## The failures after you separate them
+
+**A session that starts in the wrong place.** An agent that sets up its own workspace picks its own starting point, and picks slightly differently every time. It can do a clean piece of work on top of code that is days old. Its first CI run is a wall of conflicts with changes that merged before it began. Nothing in its own view was wrong.
+
+**An empty room.** A fresh checkout has the source code and nothing else. No installed packages, no local config, no build cache. The tempting shortcut is to share those with the main checkout. It works until one branch changes a dependency. Then the same commit passes its tests in one checkout and fails in another, and you have quietly brought back the thing you just removed: shared state that changes under you.
+
+The missing config is its own trap. An agent that finds a config file absent doesn't stop and ask. It writes a new one from a template, with placeholder values, and then spends a long time debugging the failures that follow. It looks like hard work. It's wasted.
+
+**Less separate than it looks.** Checkouts of one repository share more underneath than you'd assume. A session can report changes in its directory that it never made, and they turn out to belong to a different ticket. And nothing outside git is separate at all. Two sessions that start a server on the same port, or reset the same local database, collide however far apart their checkouts are.
+
+**Nobody left to clean up.** Sessions end, but not always cleanly. One finishes its PR and exits. Another [dies under memory pressure](/writing/machine-killed-the-wrong-session) halfway through a build. Another gets stopped by hand. What each leaves behind may be rubbish, or it may be the only copy of work that never reached the remote, and from outside the two look the same.
+
+**A disk that fills quietly.** Every session carries a checkout, its dependencies and whatever its builds leave behind. Build output is the one that surprises people, and it adds up fast across sessions. A full disk doesn't fail cleanly. It shows up as a corrupted install in one session and a truncated log in another, and neither looks like a disk problem.
+
+None of these is exotic. Each one can cost a morning the first time, and none of them announces itself as shared state. They look like a flaky test, a slow agent, a weird config. Separation is one command. Everything around it is where the time goes.
+
+## What separation costs
+
+**Setup time.** A shared checkout is ready instantly. A fresh one has to be prepared before the agent can do anything useful. Done naively, that's the slowest part of starting a session.
+
+**Disk.** Many sessions means many checkouts and many piles of build output. It can be bounded. It isn't free.
+
+**Drift.** Each checkout is pinned to the point it started from, so a long-lived session falls behind. A shared checkout would have hidden that until later.
+
+**No single view.** You can't open one editor and see everything in flight. You review results, not working directories. That's probably better. It's still an adjustment.
+
+## The take
+
+Two agents in one checkout fail even when both follow every rule, because the directory is shared state and neither can see the other. A stricter rule doesn't fix that. Removing the sharing does, for the price of a little time and disk per session. Discipline costs an afternoon every time it fails.
+
+The separate checkout is common knowledge. What comes after it isn't: a session that trusts a stale starting point, state that still leaks between sessions, and work that dies with an agent nobody is left to clean up after. Every one of those is handled in the setup I run every day, and how is what I'd bring to yours. If your agents already share a repository, [here's how I think about getting them to work like a team](/ai-native), and then let's talk.
